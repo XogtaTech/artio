@@ -1,0 +1,36 @@
+[submodule "artio-ingest"]
+	path = artio-ingest
+	url = ../artio-ingest.git
+	branch = main
+[submodule "artio-etl"]
+	path = artio-etl
+	url = ../artio-etl.git
+	branch = main
+[submodule "artio-orchestra"]
+	path = artio-orchestra
+	url = ../artio-orchestra.git
+	branch = main
+[submodule "artio-custody"]
+	path = artio-custody
+	url = ../artio-custody.git
+	branch = main
+[submodule "artio-keyring"]
+	path = artio-keyring
+	url = ../artio-keyring.git
+	branch = main
+[submodule "artio-dr"]
+	path = artio-dr
+	url = ../artio-dr.git
+	branch = main
+[submodule "mainframego"]
+	path = mainframego
+	url = ../gomainframe.git
+	branch = main
+[submodule "mainframeconv"]
+	path = mainframeconv
+	url = ../mainframeconv.git
+	branch = main
+[submodule "thriftsasl"]
+	path = thriftsasl
+	url = ../thriftsasl.git
+	branch = main

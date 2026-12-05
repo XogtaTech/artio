@@ -350,7 +350,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
         <tbody></tbody>
       </table>
     </div>
-    <p class="small muted prose">13 November 2026. The Postgres shapes read a 50-million-row table at the default 8 readers; with 24 readers the Go engine ingests in 2,173 ms, ahead of DuckDB, and joins in 599 ms. The EBCDIC times for DuckDB and Polars are the second step only, after a separate decoder had already turned the file into Parquet; neither reads a mainframe file. Neither has an Iceberg merge, so the SCD2 shape runs on the Go engine alone: 13.2 s for the first load and 22.8 s for the change batch.</p>
+    <p class="small muted prose">13 November 2026. The Postgres shapes read a 50-million-row table at the default 8 readers; with 24 readers the Go engine ingests in 2,173 ms, ahead of DuckDB, and joins in 599 ms; with 48 readers ingest takes 2,107 to 2,138 ms, 1.7x faster than DuckDB with under 40% of its memory, and the join 532 to 545 ms, 11 to 13% behind DuckDB's 481. At 5 million rows on the same server the Go engine is faster than DuckDB on 9 of the 11 shared shapes and than Polars on 6 of 9. The EBCDIC times for DuckDB and Polars are the second step only, after a separate decoder had already turned the file into Parquet; neither reads a mainframe file. Neither has an Iceberg merge, so the SCD2 shape runs on the Go engine alone: 13.2 s for the first load and 22.8 s for the change batch.</p>
 
     <div class="stack" style="gap:16px">
       <h3>Joins: on par with DuckDB and Polars</h3>
@@ -379,7 +379,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
           </table></div>
         </div>
       </div>
-      <p class="small muted prose">On the 13 November server the join roll-up's gap to DuckDB is a tenth of what it was in the round before, and its gap to Polars a quarter. The Postgres join is within 10% of DuckDB with 48 readers; at the default 8 readers it is 1,141 ms, because each Postgres backend scans an eighth of the table while DuckDB opens one per thread.</p>
+      <p class="small muted prose">On the 13 November server the join roll-up's gap to DuckDB is a tenth of what it was in the round before, and its gap to Polars a quarter. The Postgres join is 11 to 13% behind DuckDB with 48 readers; at the default 8 readers it is 1,141 ms, because each Postgres backend scans an eighth of the table while DuckDB opens one per thread.</p>
     </div>
 
     <div class="stack" style="gap:16px">
@@ -406,7 +406,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
       <div class="tile"><b>4x or more</b><p>Faster than Spark 4.2 on 10 of 14 shapes at 5 million rows on one machine, and never behind. Spark ran the same pipeline documents unchanged, and its output matched row for row.</p></div>
       <div class="tile"><b>7.3x</b><p>Faster than Spark with Cobrix on a mainframe file: copybook decode, casts and the Iceberg write in one process, 557 ms against 4,092.</p></div>
       <div class="tile"><b>16x</b><p>Faster than Spark on the first load of a history (SCD2) table, 333 ms against 5,442. DuckDB and Polars have no merge to compare.</p></div>
-      <div class="tile"><b>2 to 3x less</b><p>Memory than DuckDB on the two widest shapes at 50 million rows: 48 and 46 GB against 109 and 138.</p></div>
+      <div class="tile"><b>7 of 11</b><p>Shapes where the Go engine holds less memory than DuckDB at 50 million rows, and a half to a third as much on the two widest: 48 and 46 GB against 109 and 138.</p></div>
       <div class="tile"><b>2.1M rows/s</b><p>Mainframe, PostgreSQL, Oracle, Db2 and Kafka sources on six servers at once, every card tokenised in Custody and every protected column encrypted under its holder's Keyring key.</p></div>
       <div class="tile"><b>8 CPU-min</b><p>A whole business day of a bank estate: 13 million rows from four sources into three clouds, plus the dimension and three gold tables.</p></div>
     </div>
@@ -454,7 +454,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
       <div class="col con">
         <h3><span class="mark">−</span> Limits</h3>
         <ul>
-          <li><b>Polars still leads the join roll-up in the latest run</b><span>567 ms against Polars' 340 and DuckDB's 492, where the 10 November run beat DuckDB and tied Polars. The Postgres join needs more than the default 8 readers to stay within 10% of DuckDB. Polars also leads on the quality gate.</span></li>
+          <li><b>Polars still leads the join roll-up in the latest run</b><span>567 ms against Polars' 340 and DuckDB's 492, where the 10 November run beat DuckDB and tied Polars. The Postgres join is 2.4x behind DuckDB at the default 8 readers and 11 to 13% behind with 48. Polars also leads on the quality gate.</span></li>
           <li><b>explode_agg is still behind DuckDB</b><span>648 ms against 560 after the latest rework. Polars took 1,182 ms in the same run.</span></li>
           <li><b>More memory on window functions</b><span>The window shape holds 8.4 GB against DuckDB's 4.7.</span></li>
           <li><b>One machine per transform</b><span>The Go engine scales up, not out. A larger table goes to the Spark engine, which has been measured on one machine only, not on a cluster.</span></li>
@@ -539,7 +539,8 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
     <div>
       <p>Where the numbers come from:</p>
       <ul>
-        <li><code>artio-etl/docs/COMPARISON-20261113-LINUX-2.md</code>: the 50-million-row tables, 13 November 2026</li>
+        <li><code>artio-etl/docs/COMPARISON-20261113-LINUX-2.md</code>: the 50- and 5-million-row tables, the Postgres reader counts and memory, 13 November 2026</li>
+        <li><code>artio-etl/docs/RIVALS.md</code>, thirteenth and sixteenth rounds: the before-and-after table, the 10 November joins, and the causes of the shapes behind</li>
         <li><code>artio-etl/docs/COMPARISON-20261104.md</code>: Spark, DuckDB and Polars at 5 million rows, 4 to 6 November 2026</li>
         <li><code>artio-ingest/deploy/platform-demo/GUIDE-previous.md</code>: the three-cloud business days, September 2026</li>
         <li><code>artio-ingest/deploy/scale/artifacts/SCALE-REPORT.md</code>: 234 pipelines and classifier recall, August 2026</li>
