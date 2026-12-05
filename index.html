@@ -110,6 +110,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-fam
 .verdict.ahead { background: var(--good-soft); color: var(--good); }
 .verdict.behind { background: var(--warn-soft); color: var(--warn); }
 .verdict.level { background: var(--paper); color: var(--muted); border: 1px solid var(--rule); }
+.delta { font: 500 0.8rem/1 var(--mono); color: var(--good); white-space: nowrap; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.pair .tile b { font-size: 1.5rem; }
+.pair .tile table { font-size: 0.86rem; }
+.pair .tile th, .pair .tile td { padding: 6px 8px; }
+@media (max-width: 860px) { .pair { grid-template-columns: minmax(0, 1fr); } }
 
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .tile { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 18px; display: grid; gap: 6px; align-content: start; }
@@ -346,6 +352,56 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
     </div>
     <p class="small muted prose">13 November 2026. The Postgres shapes read a 50-million-row table at the default 8 readers; with 24 readers the Go engine ingests in 2,173 ms, ahead of DuckDB, and joins in 599 ms. The EBCDIC times for DuckDB and Polars are the second step only, after a separate decoder had already turned the file into Parquet; neither reads a mainframe file. Neither has an Iceberg merge, so the SCD2 shape runs on the Go engine alone: 13.2 s for the first load and 22.8 s for the change batch.</p>
 
+    <div class="stack" style="gap:16px">
+      <h3>Joins: on par with DuckDB and Polars</h3>
+<p class="prose">Engine changes in November brought both joins level with DuckDB and Polars. Each run was on whichever 48-thread EPYC server was available to lease, with DuckDB 2.0.0 and Polars 2.1.0 on the same box and every output checked:</p>
+      <div class="pair">
+        <div class="tile">
+          <span class="eyebrow">EPYC 9255 · 10 November</span>
+          <b>Ahead of DuckDB, level with Polars</b>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Shape, ms</th><th class="num">Go</th><th class="num">DuckDB</th><th class="num">Polars</th></tr></thead>
+            <tbody>
+              <tr><td>join roll-up</td><td class="num"><b>451</b></td><td class="num">609</td><td class="num">437</td></tr>
+              <tr><td>Postgres join, 24 readers</td><td class="num"><b>442</b></td><td class="num">610</td><td class="num">1,132</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="tile">
+          <span class="eyebrow">EPYC 9254 · 13 November · latest run</span>
+          <b>Within 75 ms of DuckDB</b>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Shape, ms</th><th class="num">Go</th><th class="num">DuckDB</th><th class="num">Polars</th></tr></thead>
+            <tbody>
+              <tr><td>join roll-up</td><td class="num">567 to 602</td><td class="num">492</td><td class="num"><b>340</b></td></tr>
+              <tr><td>Postgres join, 48 readers</td><td class="num">532 to 545</td><td class="num"><b>481</b></td><td class="num">–</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+      <p class="small muted prose">On the 13 November server the join roll-up's gap to DuckDB is a tenth of what it was in the round before, and its gap to Polars a quarter. The Postgres join is within 10% of DuckDB with 48 readers; at the default 8 readers it is 1,141 ms, because each Postgres backend scans an eighth of the table while DuckDB opens one per thread.</p>
+    </div>
+
+    <div class="stack" style="gap:16px">
+      <h3>How far each shape moved</h3>
+      <p class="prose">Code changes alone, measured before and after on the same server, the EPYC 9255 on 10 November: a faster scan decoder, columns collected on every core, a garbage-collection setting that follows the machine's memory, and a native Postgres reader. Same data and the same rivals at the start and the end, and every output matched.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Shape, 50M rows</th><th class="num">Go, start</th><th class="num">Go, end</th><th class="num">Faster by</th><th class="num">DuckDB</th><th class="num">Polars</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">postgres_ingest</td><td class="num">3,710</td><td class="num"><b>1,596</b></td><td class="num"><span class="delta">57%</span></td><td class="num">2,485</td><td class="num">4,924</td></tr>
+            <tr><td class="mono">filter_heavy</td><td class="num">109</td><td class="num"><b>52</b></td><td class="num"><span class="delta">52%</span></td><td class="num">64</td><td class="num">98</td></tr>
+            <tr><td class="mono">postgres_join_agg</td><td class="num">777</td><td class="num"><b>442</b></td><td class="num"><span class="delta">43%</span></td><td class="num">610</td><td class="num">1,132</td></tr>
+            <tr><td class="mono">window_wide</td><td class="num">1,186</td><td class="num"><b>705</b></td><td class="num"><span class="delta">41%</span></td><td class="num">1,158</td><td class="num">4,925</td></tr>
+            <tr><td class="mono">everything</td><td class="num">2,863</td><td class="num"><b>1,686</b></td><td class="num"><span class="delta">41%</span></td><td class="num">3,904</td><td class="num">–</td></tr>
+            <tr><td class="mono">join_window_agg</td><td class="num">744</td><td class="num">451</td><td class="num"><span class="delta">39%</span></td><td class="num">609</td><td class="num"><b>437</b></td></tr>
+            <tr><td class="mono">quality_gate</td><td class="num">1,250</td><td class="num"><b>778</b></td><td class="num"><span class="delta">38%</span></td><td class="num">1,967</td><td class="num">832</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted prose">Milliseconds. The Postgres rows start at 8 readers, then the limit at 8 was lifted and they end at 24. quality_gate ends with 12 writers, now the default on 48 threads; with 8 it is 893 ms. Three days later, on the 9254 server, the join roll-up lost its run-to-run swing (600 to 1,300 ms became 567 to 602) and a fifth of its memory, and explode_agg went from 764 to 648 ms once its distinct count ran on every core.</p>
+    </div>
+
     <div class="tiles">
       <div class="tile"><b>4x or more</b><p>Faster than Spark 4.2 on 10 of 14 shapes at 5 million rows on one machine, and never behind. Spark ran the same pipeline documents unchanged, and its output matched row for row.</p></div>
       <div class="tile"><b>7.3x</b><p>Faster than Spark with Cobrix on a mainframe file: copybook decode, casts and the Iceberg write in one process, 557 ms against 4,092.</p></div>
@@ -391,18 +447,21 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
           <li><b>No JVM or cluster in the data path</b><span>Static Go binaries on Linux, macOS, containers and Kubernetes; decode and transfer also run on AIX.</span></li>
           <li><b>Spark when you need it, without a rewrite</b><span>The PySpark engine runs the same document. A differential suite compares both engines' output, so a table that outgrows one box moves without changing a result.</span></li>
           <li><b>Scheduling you can migrate to</b><span>Importers for AutoSys, Control-M and Tidal, and on-premises agents that only connect outbound.</span></li>
+          <li><b>Post-quantum by default</b><span>Data at rest uses AES-256, and format-preserving encryption refuses a shorter key. Card-number exports are sealed with ML-KEM-768 + X25519. Every connection prefers TLS 1.3 with the X25519MLKEM768 key exchange, and Artio's own services refuse anything less. An older outside server can be allowed TLS 1.2 with one setting, <code>ARTIO_TLS_MIN=1.2</code>.</span></li>
           <li><b>Evidence for auditors</b><span>Every run leaves hash-chained manifests, signed evidence, OpenLineage with column lineage, and metrics.</span></li>
         </ul>
       </div>
       <div class="col con">
         <h3><span class="mark">−</span> Limits</h3>
         <ul>
-          <li><b>Joins are slower than DuckDB and Polars</b><span>At 50 million rows the join roll-up takes 567 ms against Polars' 340, and the Postgres join 1,141 ms against DuckDB's 481. Polars also leads on the quality gate.</span></li>
+          <li><b>Polars still leads the join roll-up in the latest run</b><span>567 ms against Polars' 340 and DuckDB's 492, where the 10 November run beat DuckDB and tied Polars. The Postgres join needs more than the default 8 readers to stay within 10% of DuckDB. Polars also leads on the quality gate.</span></li>
+          <li><b>explode_agg is still behind DuckDB</b><span>648 ms against 560 after the latest rework. Polars took 1,182 ms in the same run.</span></li>
           <li><b>More memory on window functions</b><span>The window shape holds 8.4 GB against DuckDB's 4.7.</span></li>
           <li><b>One machine per transform</b><span>The Go engine scales up, not out. A larger table goes to the Spark engine, which has been measured on one machine only, not on a cluster.</span></li>
           <li><b>Minting new tokens has a floor</b><span>New cards are minted at 100,000 to 125,000 a second across the estate, so a first load of 50 million cards takes about seven minutes. Repeat loads are 25 to 30 times faster.</span></li>
           <li><b>PII suggestions need a person</b><span>The classifier found 46% of the columns a schema declared personal. Onboarding proposes, and a person confirms every class.</span></li>
           <li><b>Some paths are tested, not yet run live</b><span>The managed-cloud runners in artio-orchestra are contract-tested only. Snowflake and on-premises replication pairs have no recorded run. The multi-host installer has not been run on real hosts.</span></li>
+          <li><b>Signatures are not post-quantum yet</b><span>Evidence bundles are signed with Ed25519. Go's standard library has no ML-DSA yet, and the cores stay free of third-party cryptography. A signature can only be forged by a quantum computer that exists at the time, so this matters later than encryption does.</span></li>
           <li><b>Gaps in coverage</b><span>Delta Lake is append only. Hive ACID tables, Ranger policies and grants are not replicated.</span></li>
           <li><b>Young product</b><span>Security testing so far is internal. There is no third-party certification yet.</span></li>
         </ul>
