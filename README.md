@@ -64,8 +64,8 @@ gomainframe sits at `mainframego/`, the folder name the platform's scripts use.
     ./setup.sh
 
 then `RUNBOOK.md` in that directory. One sequence exercises every part above:
-three business days through Artio Orchestra; the EHR set in 15 source kinds
-(nine databases, among them SAP HANA through its connector and MongoDB
+three business days through Artio Orchestra; the EHR set in 16 source kinds
+(ten databases, among them SAP HANA through its connector and MongoDB
 through one run as its own program, and six file formats, EBCDIC read a
 second way by mainframeconv); the EHR and bank databases onboarded through
 the UI; and Artio DR replicating the lake to a second catalog and a
