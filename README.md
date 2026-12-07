@@ -29,8 +29,13 @@ inside the extract, on premises, before any file is written.
     cd artio
 
 The repositories land side by side under `artio/`, which is the layout the
-builds and the platform demo expect: artio-ingest builds against artio-keyring
-beside it, artio-etl against artio-ingest, and artio-dr against thriftsasl.
+platform demo expects: it runs every part together. Building does not need
+it. Each repository builds on its own, and each command installs from its
+module path, with its sibling modules required by version:
+
+    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@<commit>
+    go install github.com/xogtatech/artio-etl/cmd/artio-etl@<commit>
+
 Already cloned without them:
 
     git submodule update --init
