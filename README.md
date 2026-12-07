@@ -2,12 +2,26 @@
 
 The Artio data platform from Xogta Technologies: regulated records from any
 source to every cloud's lakehouse, protected before they touch a disk. This
-repository is the platform's top level. Each part lives in its own repository,
-linked here as a git submodule at the commit this level was last tested with.
+repository is the platform's front door. Each part lives in its own
+repository, linked here as a git submodule at the commit this level was last
+tested with.
 
-`index.html` is the platform page: how the parts connect, the measured results
-against DuckDB, Polars and Spark, the advantages and limits, and how a bank or
-a healthcare organisation uses it across clouds.
+<img src="assets/artio-mark-512.png" alt="The Artio mark: a bear protecting its cub even inside a fortress" width="96" align="right">
+
+Artio is named for the Celtic bear goddess. The mark is a bear protecting
+its cub even inside a fortress: data protected where it already sits behind
+the walls, not only at the edge. Sensitive columns are tokenised or encrypted
+inside the extract, on premises, before any file is written.
+
+## Start here
+
+| You want to | Go to |
+|---|---|
+| See what Artio is, how the parts connect, and how it compares with DuckDB, Polars and Spark | `index.html`, the platform page |
+| Run the whole platform on one machine | [Run the demo](#run-the-demo) below, then `artio-ingest/deploy/platform-demo/RUNBOOK.md` |
+| Read a source Artio does not have yet | [Add your own source](#add-your-own-source) below |
+| Read mainframe files without the platform | `mainframeconv/` (a command-line converter) or `mainframego/` (the Go library) |
+| Build or change one part | That part's own `README.md`; each repository has its own `ci/check.sh`, the gate its CI runs |
 
 ## Get everything
 
@@ -16,7 +30,8 @@ a healthcare organisation uses it across clouds.
 
 The repositories land side by side under `artio/`, which is the layout the
 builds and the platform demo expect: artio-ingest builds against artio-keyring
-beside it, and artio-etl against artio-ingest. Already cloned without them:
+beside it, artio-etl against artio-ingest, and artio-dr against thriftsasl.
+Already cloned without them:
 
     git submodule update --init
 
@@ -26,17 +41,20 @@ To move every part to its newest `main`:
 
 ## The parts
 
-| Path | Repository | What it is |
-|---|---|---|
-| `artio-ingest/` | artio-ingest | Extract, protect, transfer and load; the onboarding UI and API; the platform demo |
-| `artio-etl/` | artio-etl | The Go transform engine, and the PySpark engine that runs the same pipeline document |
-| `artio-orchestra/` | artio-orchestra | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers |
-| `artio-custody/` | artio-custody | Card tokenisation vault: random tokens with no mathematical link to the card number |
-| `artio-keyring/` | artio-keyring | A data key per person, and erasure by destroying it |
-| `artio-dr/` | artio-dr | Iceberg replication between clouds, and disaster recovery for HDFS and Hive |
-| `mainframego/` | gomainframe | COBOL copybooks, EBCDIC and packed decimals in pure Go; published module, Apache 2.0 |
-| `mainframeconv/` | mainframeconv | Converter from mainframe files to Parquet, Avro, CSV and JSON; Apache 2.0 |
-| `thriftsasl/` | thriftsasl | Thrift SASL transport with Kerberos, used by artio-dr; Apache 2.0 |
+| Path | Repository | What it is | Licence |
+|---|---|---|---|
+| `artio-ingest/` | artio-ingest | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | BSL 1.1 |
+| `artio-etl/` | artio-etl | The Go transform engine, and the PySpark engine that runs the same pipeline document | BSL 1.1 |
+| `artio-orchestra/` | artio-orchestra | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | BSL 1.1 |
+| `artio-custody/` | artio-custody | Card tokenisation vault: random tokens with no mathematical link to the card number | BSL 1.1 |
+| `artio-keyring/` | artio-keyring | A data key per person, and erasure by destroying it | BSL 1.1 |
+| `artio-dr/` | artio-dr | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | BSL 1.1 |
+| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program. v1.0.0 | Apache 2.0 |
+| `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform. v0.1.0 | Apache 2.0 |
+| `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source. v0.1.0 | Apache 2.0 |
+| `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go | Apache 2.0 |
+| `mainframeconv/` | mainframeconv | Converter from mainframe files to Parquet, Avro, CSV and JSON | Apache 2.0 |
+| `thriftsasl/` | thriftsasl | Thrift SASL transport with Kerberos, used by artio-dr | Apache 2.0 |
 
 gomainframe sits at `mainframego/`, the folder name the platform's scripts use.
 
@@ -45,5 +63,35 @@ gomainframe sits at `mainframego/`, the folder name the platform's scripts use.
     cd artio-ingest/deploy/platform-demo
     ./setup.sh
 
-then `RUNBOOK.md` in that directory: the estate, three business days, and the
-EHR and bank sets onboarded through the UI.
+then `RUNBOOK.md` in that directory. One sequence exercises every part above:
+three business days through Artio Orchestra; the EHR set in 15 source kinds
+(nine databases, among them SAP HANA through its connector and MongoDB
+through one run as its own program, and six file formats, EBCDIC read a
+second way by mainframeconv); the EHR and bank databases onboarded through
+the UI; and Artio DR replicating the lake to a second catalog and a
+Kerberized Hadoop and Hive.
+
+It runs on Linux and on a Mac (Colima, with Rosetta for the amd64-only
+engines). SAP HANA express needs an x86_64 Linux host; on a Mac every other
+kind runs.
+
+## Add your own source
+
+A source Artio does not read yet is a connector: three methods against
+[artio-connect](https://github.com/xogtatech/artio-connect), checked by its
+conformance suite.
+
+- **Run it as its own program**, and a released platform picks it up with
+  nothing rebuilt: build it as `artio-connector-<name>` with `process.Serve()`
+  in its `main`, and put the executable in `~/.artio/connectors` (or
+  `$ARTIO_CONNECTORS_DIR`). It then appears on the onboarding page, in
+  contracts and in Orchestra pipelines like any built-in source. The
+  credential reaches it on standard input only, and it runs with an
+  environment of its own. [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb)
+  is the example to copy.
+- **Or compile it in**, as [artio-hana](https://github.com/xogtatech/artio-hana)
+  is: a blank import in artio-extract's `connectors.go`, for a source that
+  ships with the platform.
+
+The protocol between the platform and a connector's program is
+`PROTOCOL.md` in artio-connect.

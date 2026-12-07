@@ -34,3 +34,15 @@
 	path = thriftsasl
 	url = ../thriftsasl.git
 	branch = main
+[submodule "artio-connect"]
+	path = artio-connect
+	url = ../artio-connect.git
+	branch = main
+[submodule "artio-hana"]
+	path = artio-hana
+	url = ../artio-hana.git
+	branch = main
+[submodule "artio-connector-mongodb"]
+	path = artio-connector-mongodb
+	url = ../artio-connector-mongodb.git
+	branch = main

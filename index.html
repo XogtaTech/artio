@@ -1,4 +1,7 @@
 <title>Artio Data Platform</title>
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -173,7 +176,7 @@ footer ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
   <div class="wrap">
     <div class="hero-grid">
       <div class="stack">
-        <span class="eyebrow">Xogta Technologies · Artio Data Platform</span>
+        <span class="eyebrow"><img src="assets/favicon-32.png" alt="" width="20" height="20" style="vertical-align:-4px;margin-right:8px">Xogta Technologies · Artio Data Platform</span>
         <h1>Regulated records, from any source to every cloud's lakehouse, protected before they touch a disk</h1>
         <p class="lede prose">Artio reads mainframes, databases, files and Kafka, protects sensitive columns in the same process that reads them, and commits governed Apache Iceberg tables into AWS, Google Cloud and Azure at once. It then transforms, schedules, replicates and erases them. Every stage in the data path is a static Go binary. Spark takes over only when a table outgrows one machine.</p>
       </div>
@@ -207,7 +210,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
   <div class="wrap stack" style="gap:24px">
     <div class="stack prose">
       <span class="eyebrow">How it connects</span>
-      <h2>One contract per table, six stages, ten repositories</h2>
+      <h2>One contract per table, six stages, thirteen repositories</h2>
       <p>A contract describes one table's pipeline once: source, columns, protection, quality rules and destinations. Each stage is its own binary and hands the next a manifest, so every run leaves evidence of what was read, protected, moved and committed. Protection happens on premises, inside the extract. The clouds receive tokens and ciphertext only.</p>
     </div>
     <div class="diagram" role="img" aria-label="Diagram: sources on premises flow through artio-extract, artio-tokstage with Custody and Keyring, artio-ship and artio-load, then into AWS, Google Cloud and Azure catalogs. artio-etl transforms in the clouds, artio-dr replicates between them, artio-orchestra schedules everything and artio-ingest authors the contracts.">
@@ -327,12 +330,32 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
           <tr><td class="mono">artio-keyring</td><td>A data key per person, identity linking across systems, and erasure by key destruction with a written attestation</td><td>2</td><td><span class="lic bsl">BSL 1.1</span></td></tr>
           <tr><td class="mono">artio-orchestra</td><td>Central scheduler and console over distributed Airflow agents, with migration importers for AutoSys, Control-M and Tidal</td><td>6</td><td><span class="lic bsl">BSL 1.1</span></td></tr>
           <tr><td class="mono">artio-dr</td><td>Iceberg replication between clouds and catalogs, and disaster recovery for HDFS and Hive estates</td><td>6</td><td><span class="lic bsl">BSL 1.1</span></td></tr>
+          <tr><td class="mono"><a href="https://github.com/xogtatech/artio-connect">artio-connect</a></td><td>The connector SDK: the contract a source connector implements, the conformance suite that decides whether it has, and the protocol that runs a connector as its own program. v1.0.0</td><td>1</td><td><span class="lic apache">Apache 2.0</span></td></tr>
+          <tr><td class="mono"><a href="https://github.com/xogtatech/artio-hana">artio-hana</a></td><td>SAP HANA connector, over SAP's pure-Go driver, compiled into the platform. v0.1.0</td><td>1</td><td><span class="lic apache">Apache 2.0</span></td></tr>
+          <tr><td class="mono"><a href="https://github.com/xogtatech/artio-connector-mongodb">artio-connector-mongodb</a></td><td>MongoDB connector run as its own program: the worked example of adding a source to a released platform. v0.1.0</td><td>1</td><td><span class="lic apache">Apache 2.0</span></td></tr>
           <tr><td class="mono">gomainframe</td><td>COBOL copybooks, EBCDIC code pages, packed and zoned decimals, record framing. Published Go module, v1.1.0</td><td>1</td><td><span class="lic apache">Apache 2.0</span></td></tr>
           <tr><td class="mono">mainframeconv</td><td>Command-line converter from mainframe files to Parquet, Avro, CSV and JSON, built on gomainframe</td><td>tool</td><td><span class="lic apache">Apache 2.0</span></td></tr>
           <tr><td class="mono">thriftsasl</td><td>Thrift SASL transport for Hive Metastore, with Kerberos, used by artio-dr</td><td>library</td><td><span class="lic apache">Apache 2.0</span></td></tr>
           <tr><td class="mono">artio</td><td>This page and the repository map: the front door to the platform</td><td>front door</td><td></td></tr>
         </tbody>
       </table>
+    </div>
+  </div>
+</section>
+
+<section id="extend">
+  <div class="wrap stack" style="gap:20px">
+    <div class="stack prose">
+      <span class="eyebrow">Add your own source</span>
+      <h2>A source Artio does not read yet is a connector, and a released platform picks it up</h2>
+      <p>A connector is three methods against <a href="https://github.com/xogtatech/artio-connect">artio-connect</a>, the published connector SDK: the columns, the next row as text, and close. Its conformance suite checks the rules that keep a load honest: a failed read never passes for a short table, an absent value is not an empty one, and the credential never appears in an error.</p>
+      <p>Built as its own program, <code>artio-connector-&lt;name&gt;</code>, and copied into <code>~/.artio/connectors</code>, it is offered on the onboarding page and runs in contracts and Orchestra pipelines like any built-in source, with nothing rebuilt. It runs in its own process with its own environment, and its credential reaches it on standard input only. Read through it, MongoDB loads within 3% of the speed of a connector compiled in.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="when">1</span><h3>Write it</h3><p>Implement <code>Columns</code>, <code>Next</code> and <code>Close</code>; list tables and keys too if the source can, and the onboarding page will offer them.</p></div>
+      <div class="step"><span class="when">2</span><h3>Prove it</h3><p>Call <code>connect.Verify</code> in its tests. The suite is itself tested against connectors broken on purpose.</p></div>
+      <div class="step"><span class="when">3</span><h3>Install it</h3><p><code>go install</code> it into the connectors directory. <a href="https://github.com/xogtatech/artio-connector-mongodb">artio-connector-mongodb</a> is the example to copy.</p></div>
+      <div class="step"><span class="when">4</span><h3>Onboard</h3><p>Its tables appear beside every other source's, with keys proposed and columns classified.</p></div>
     </div>
   </div>
 </section>
@@ -535,7 +558,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
 
 <footer>
   <div class="wrap stack">
-    <p>Artio is built by Xogta Technologies. gomainframe, mainframeconv and thriftsasl are Apache 2.0. The rest is source-available under the Business Source License 1.1: free in production for organisations under 50 employees and US$50 million revenue, free for everyone to develop, test and evaluate, and each version becomes Apache 2.0 four years after release.</p>
+    <p>Artio is named for the Celtic bear goddess. The mark is a bear protecting its cub even inside a fortress: data protected where it already sits behind the walls, not only at the edge. Artio is built by Xogta Technologies. artio-connect, artio-hana, artio-connector-mongodb, gomainframe, mainframeconv and thriftsasl are Apache 2.0. The rest is source-available under the Business Source License 1.1: free in production for organisations under 50 employees and US$50 million revenue, free for everyone to develop, test and evaluate, and each version becomes Apache 2.0 four years after release.</p>
     <div>
       <p>Where the numbers come from:</p>
       <ul>
