@@ -75,10 +75,12 @@ mainframeconv v1.1.0, thriftsasl v1.0.1 and avroguard v0.1.0.
 
 ## Limits
 
-- **PII classification is advisory.** The onboarding classifier found 101 of
-  the 221 columns the schemas declared personal (45.7% recall, 234 contracts,
-  `artio-ingest/deploy/scale/artifacts/SCALE-REPORT.md`). A person confirms
-  every class; protection follows the contract, not the proposal.
+- **PII classification reduces the review; it does not replace it.** The
+  onboarding classifier found 78.3% of the personal columns in schemas it was
+  not tuned on and 88.2% in the one it was built against, on synthetic data
+  (`artio-ingest/deploy/scale/artifacts/CLASSIFIER-RECALL-2026-12.md`; 45.7%
+  in August, before its name check was fixed). A person confirms every column;
+  protection follows the contract, not the proposal.
 - **Minting is the slow path.** New cards are minted at about 100,000 to
   125,000 a second across a ten-server lab estate; repeat loads, which find
   every card and person already held, ran at 2.1M rows/s with five source
