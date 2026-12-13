@@ -33,12 +33,11 @@ platform demo expects: it runs every part together. Building does not need
 it. Each repository builds on its own, and each command installs from its
 module path, with its sibling modules required by version:
 
-    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@artio-extract/v1.1.1
+    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@v1.1.1
     go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.3.1
 
-(Go 1.26 or later; `go` fetches the toolchain a module asks for. A command in
-a multi-module repository is tagged with its folder as prefix, as above; use
-`@main` for the newest commit.)
+(Go 1.26 or later; `go` fetches the toolchain a module asks for. Use `@main`
+for the newest commit.)
 
 Already cloned without them:
 
@@ -70,9 +69,9 @@ What is true today, in three words used the same way in every part:
 Every part has a tagged release, and this repository pins each submodule to
 it. Platform core (BSL 1.1): artio-ingest v1.1.1, artio-etl v1.3.1,
 artio-orchestra v1.1.0, artio-custody v1.1.0, artio-keyring v1.2.0 and
-artio-dr v1.1.0. Apache-2.0 libraries and connectors: artio-connect v1.1.1,
+artio-dr v1.1.1. Apache-2.0 libraries and connectors: artio-connect v1.1.1,
 artio-hana v0.2.0, artio-connector-mongodb v0.3.0, gomainframe v1.3.0,
-mainframeconv v1.1.0, thriftsasl v1.0.1 and avroguard v0.1.0.
+mainframeconv v1.1.1, thriftsasl v1.0.1 and avroguard v0.1.0.
 
 ## Limits
 
