@@ -25,7 +25,7 @@ inside the extract, on premises, before any file is written.
 
 ## Get everything
 
-    git clone --recurse-submodules git@github.com:XogtaTech/artio.git
+    git clone --recurse-submodules https://github.com/xogtatech/artio.git
     cd artio
 
 The repositories land side by side under `artio/`, which is the layout the
@@ -33,8 +33,11 @@ platform demo expects: it runs every part together. Building does not need
 it. Each repository builds on its own, and each command installs from its
 module path, with its sibling modules required by version:
 
-    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@<commit>
-    go install github.com/xogtatech/artio-etl/cmd/artio-etl@<commit>
+    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@main
+    go install github.com/xogtatech/artio-etl/cmd/artio-etl@main
+
+(Go 1.26.11 or later; `go` fetches it when an older 1.26 is installed. Use a
+commit in place of `main` to pin one.)
 
 Already cloned without them:
 
@@ -43,6 +46,50 @@ Already cloned without them:
 To move every part to its newest `main`:
 
     git submodule update --remote
+
+## Status
+
+What is true today, in three words used the same way in every part:
+
+- **Production-proven** (has run a customer's production workload):
+  **none of Artio yet.**
+- **Live-tested** (run end to end against real servers, files and clouds in
+  a recorded run whose evidence is committed): ingestion from mainframe files
+  and 16 source kinds, the five protection modes against a real Custody and
+  Keyring, Iceberg commits through Glue, BigLake, Unity Catalog, Polaris and
+  REST catalogs, the transform engines, scheduling through Artio Orchestra
+  across a laptop, EKS, GKE and AKS, and Iceberg replication between clouds.
+  The records are in each part's README and in
+  `artio-ingest/deploy/platform-demo/`.
+- **Early access** (code complete and tested, no recorded live run): the
+  managed-cloud runners in artio-orchestra, Snowflake and on-premises
+  replication pairs in artio-dr, the multi-host estate installer, the
+  authoring UI and API (dev-phase), and the AIX builds.
+
+The platform core has no tagged release yet; each part's `main` is what
+exists, gated by its CI. The Apache-2.0 libraries are released: artio-connect
+v1.0.0, artio-hana v0.1.0, artio-connector-mongodb v0.1.0 and gomainframe
+v1.1.0.
+
+## Limits
+
+- **PII classification is advisory.** The onboarding classifier found 101 of
+  the 221 columns the schemas declared personal (45.7% recall, 234 contracts,
+  `artio-ingest/deploy/scale/artifacts/SCALE-REPORT.md`). A person confirms
+  every class; protection follows the contract, not the proposal.
+- **Minting is the slow path.** New cards are minted at about 100,000 to
+  125,000 a second across a ten-server lab estate; repeat loads, which find
+  every card and person already held, ran at 2.1M rows/s with five source
+  kinds at once and 3.75M with one mainframe feed on each of six servers.
+- **Installed connectors are trusted like the platform binary**: they get the
+  source's credential and are neither signed nor sandboxed (see
+  [Add your own source](#add-your-own-source)).
+- **Security testing so far is internal**, and nothing is certified. See
+  [SECURITY.md](SECURITY.md).
+- **One machine per transform**: the Go engine scales up, not out; a larger
+  table goes to the PySpark engine, measured on one machine only.
+- Delta Lake is append only. Hive ACID tables, Ranger policies and grants are
+  not replicated.
 
 ## The parts
 
@@ -94,9 +141,30 @@ conformance suite.
   credential reaches it on standard input only, and it runs with an
   environment of its own. [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb)
   is the example to copy.
+
+  Nothing signs or sandboxes that program: it runs as the platform's account
+  and is handed the credential, so the connectors directory is exactly as
+  trusted as the platform binary. Keep it writable only by that account. To
+  run only the executables you have vetted, set `ARTIO_CONNECTORS_ALLOW` to a
+  `sha256sum`-format list of them; anything unlisted or changed is refused
+  before it runs (artio-ingest's `artio-extract/README.md`).
 - **Or compile it in**, as [artio-hana](https://github.com/xogtatech/artio-hana)
   is: a blank import in artio-extract's `connectors.go`, for a source that
   ships with the platform.
 
 The protocol between the platform and a connector's program is
 `PROTOCOL.md` in artio-connect.
+
+## Security and licence
+
+Report vulnerabilities in any part to **security@xogtatech.com**
+([SECURITY.md](SECURITY.md)); other questions to contact@xogtatech.com.
+
+The platform core is under the Business Source License 1.1: anyone may read,
+modify, build and run it for development, testing and evaluation; production
+use is free for an organisation that, with its affiliates, has fewer than 50
+employees and less than US$50 million annual gross revenue; other production
+use needs a commercial licence, and no use under the grant may offer it to
+third parties as a hosted or managed service. Each version becomes Apache-2.0
+four years after its first public release. The libraries marked Apache 2.0
+above are Apache-2.0 now.

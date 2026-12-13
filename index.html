@@ -198,7 +198,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
     <div class="facts">
       <div class="fact"><b>3 clouds</b><span>The same files committed to Glue, BigLake and Unity Catalog in one pass, classification in each catalog</span></div>
       <div class="fact"><b>7 of 11</b><span>Shared shapes where the Go engine is faster than DuckDB at 50M rows (two by under 10%), and 7 of 9 against Polars</span></div>
-      <div class="fact"><b>3.75M rows/s</b><span>Tokenised and encrypted in the stream across six source servers</span></div>
+      <div class="fact"><b>3.75M rows/s</b><span>Protected in the stream across six source servers, one mainframe feed each, on a repeat load: every card and every person already held by the vaults</span></div>
       <div class="fact"><b>1 key</b><span>Destroyed to erase a person everywhere, with no file searched or rewritten</span></div>
     </div>
   </div>
@@ -429,7 +429,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
       <div class="tile"><b>7.3x</b><p>Faster than Spark with Cobrix on a mainframe file: copybook decode, casts and the Iceberg write in one process, 557 ms against 4,092.</p></div>
       <div class="tile"><b>16x</b><p>Faster than Spark on the first load of a history (SCD2) table, 333 ms against 5,442. DuckDB and Polars have no merge to compare.</p></div>
       <div class="tile"><b>7 of 11</b><p>Shapes where the Go engine holds less memory than DuckDB at 50 million rows, and a half to a third as much on the two widest: 48 and 46 GB against 109 and 138.</p></div>
-      <div class="tile"><b>2.1M rows/s</b><p>Mainframe, PostgreSQL, Oracle, Db2 and Kafka sources on six servers at once, every card tokenised in Custody and every protected column encrypted under its holder's Keyring key.</p></div>
+      <div class="tile"><b>2.1M rows/s</b><p>Mainframe, PostgreSQL, Oracle, Db2 and Kafka sources on six servers at once, seven pipelines, every card tokenised in Custody and every protected column encrypted under its holder's Keyring key. A repeat load, as for the 3.75M one-feed-per-server run; Kafka finished last and sets this number.</p></div>
       <div class="tile"><b>8 CPU-min</b><p>A whole business day of a bank estate: 13 million rows from four sources into three clouds, plus the dimension and three gold tables.</p></div>
     </div>
 
@@ -481,7 +481,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
           <li><b>More memory on window functions</b><span>The window shape holds 8.4 GB against DuckDB's 4.7.</span></li>
           <li><b>One machine per transform</b><span>The Go engine scales up, not out. A larger table goes to the Spark engine, which has been measured on one machine only, not on a cluster.</span></li>
           <li><b>Minting new tokens has a floor</b><span>New cards are minted at 100,000 to 125,000 a second across the estate, so a first load of 50 million cards takes about seven minutes. Repeat loads are 25 to 30 times faster.</span></li>
-          <li><b>PII suggestions need a person</b><span>The classifier found 46% of the columns a schema declared personal. Onboarding proposes, and a person confirms every class.</span></li>
+          <li><b>PII suggestions need a person</b><span>The classifier found 101 of the 221 columns the schemas declared personal (45.7% recall, 234 contracts, August 2026). Its proposals are advisory, not a control: onboarding proposes, and a person confirms every class.</span></li>
           <li><b>Some paths are tested, not yet run live</b><span>The managed-cloud runners in artio-orchestra are contract-tested only. Snowflake and on-premises replication pairs have no recorded run. The multi-host installer has not been run on real hosts.</span></li>
           <li><b>Signatures are not post-quantum yet</b><span>Evidence bundles are signed with Ed25519. Go's standard library has no ML-DSA yet, and the cores stay free of third-party cryptography. A signature can only be forged by a quantum computer that exists at the time, so this matters later than encryption does.</span></li>
           <li><b>Gaps in coverage</b><span>Delta Lake is append only. Hive ACID tables, Ranger policies and grants are not replicated.</span></li>
@@ -557,7 +557,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
 
 <footer>
   <div class="wrap stack">
-    <p>Artio is named for the Celtic bear goddess. The mark is a bear protecting its cub even inside a fortress: data protected where it already sits behind the walls, not only at the edge. Artio is built by Xogta Technologies. artio-connect, artio-hana, artio-connector-mongodb, gomainframe, mainframeconv and thriftsasl are Apache 2.0. The rest is source-available under the Business Source License 1.1: free in production for organisations under 50 employees and US$50 million revenue, free for everyone to develop, test and evaluate, and each version becomes Apache 2.0 four years after release.</p>
+    <p>Artio is named for the Celtic bear goddess. The mark is a bear protecting its cub even inside a fortress: data protected where it already sits behind the walls, not only at the edge. Artio is built by Xogta Technologies. artio-connect, artio-hana, artio-connector-mongodb, gomainframe, mainframeconv and thriftsasl are Apache 2.0. The rest is source-available under the Business Source License 1.1: free in production for organisations with fewer than 50 employees and less than US$50 million annual gross revenue (affiliates included), free for everyone to develop, test and evaluate, never to be offered to others as a hosted service under that grant, and each version becomes Apache 2.0 four years after its first public release. Report vulnerabilities to security@xogtatech.com.</p>
     <div>
       <p>Where the numbers come from:</p>
       <ul>
@@ -566,7 +566,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
         <li><code>artio-etl/docs/COMPARISON-20261104.md</code>: Spark, DuckDB and Polars at 5 million rows, 4 to 6 November 2026</li>
         <li><code>artio-ingest/deploy/platform-demo/GUIDE-previous.md</code>: the three-cloud business days, September 2026</li>
         <li><code>artio-ingest/deploy/scale/artifacts/SCALE-REPORT.md</code>: 234 pipelines and classifier recall, August 2026</li>
-        <li>The ten-server Custody and Keyring runs, 9 and 10 November 2026</li>
+        <li>The ten-server Custody and Keyring runs, 9 and 10 November 2026: 3.75M rows/s is six servers with one feed each, 60M rows; 2.1M rows/s is all five source kinds at once, 90M rows, bounded by the slowest job. Both are repeat loads against vaults that already held every card and person</li>
       </ul>
     </div>
   </div>
