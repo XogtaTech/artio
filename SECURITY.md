@@ -30,6 +30,7 @@ versions of the libraries:
 | Connector SDK and connectors | artio-connect, artio-hana, artio-connector-mongodb |
 | Mainframe libraries and converter | gomainframe, mainframeconv |
 | Thrift SASL transport | thriftsasl |
+| Avro input guard | avroguard |
 
 Each repository's own `SECURITY.md`, where it has one, says more precisely
 what is in and out of it.

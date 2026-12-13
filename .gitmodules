@@ -34,6 +34,10 @@
 	path = thriftsasl
 	url = ../thriftsasl.git
 	branch = main
+[submodule "avroguard"]
+	path = avroguard
+	url = ../avroguard.git
+	branch = main
 [submodule "artio-connect"]
 	path = artio-connect
 	url = ../artio-connect.git

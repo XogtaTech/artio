@@ -107,6 +107,7 @@ v1.1.0.
 | `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go | Apache 2.0 |
 | `mainframeconv/` | mainframeconv | Converter from mainframe files to Parquet, Avro, CSV and JSON | Apache 2.0 |
 | `thriftsasl/` | thriftsasl | Thrift SASL transport with Kerberos, used by artio-dr | Apache 2.0 |
+| `avroguard/` | avroguard | Bounds-checks Avro files before decoding (GO-2026-5046/5047/5048), used by artio-dr, artio-custody and artio-ingest | Apache 2.0 |
 
 gomainframe sits at `mainframego/`, the folder name the platform's scripts use.
 
