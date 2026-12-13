@@ -1,0 +1,4 @@
+# The platform page and its assets are documentation, not the platform:
+# keep them out of GitHub's language statistics for this repository.
+index.html linguist-documentation
+assets/** linguist-documentation
