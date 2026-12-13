@@ -33,11 +33,12 @@ platform demo expects: it runs every part together. Building does not need
 it. Each repository builds on its own, and each command installs from its
 module path, with its sibling modules required by version:
 
-    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@main
-    go install github.com/xogtatech/artio-etl/cmd/artio-etl@main
+    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@artio-extract/v1.1.1
+    go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.3.1
 
-(Go 1.26.11 or later; `go` fetches it when an older 1.26 is installed. Use a
-commit in place of `main` to pin one.)
+(Go 1.26 or later; `go` fetches the toolchain a module asks for. A command in
+a multi-module repository is tagged with its folder as prefix, as above; use
+`@main` for the newest commit.)
 
 Already cloned without them:
 
@@ -67,9 +68,9 @@ What is true today, in three words used the same way in every part:
   authoring UI and API (dev-phase), and the AIX builds.
 
 Every part has a tagged release, and this repository pins each submodule to
-it. Platform core (BSL 1.1): artio-ingest v1.1.0, artio-etl v1.3.0,
-artio-orchestra v1.0.2, artio-custody v1.0.1, artio-keyring v1.1.0 and
-artio-dr v1.1.0. Apache-2.0 libraries and connectors: artio-connect v1.0.0,
+it. Platform core (BSL 1.1): artio-ingest v1.1.1, artio-etl v1.3.1,
+artio-orchestra v1.1.0, artio-custody v1.1.0, artio-keyring v1.2.0 and
+artio-dr v1.1.0. Apache-2.0 libraries and connectors: artio-connect v1.1.0,
 artio-hana v0.1.2, artio-connector-mongodb v0.2.0, gomainframe v1.3.0,
 mainframeconv v1.1.0, thriftsasl v1.0.1 and avroguard v0.1.0.
 
@@ -105,7 +106,7 @@ mainframeconv v1.1.0, thriftsasl v1.0.1 and avroguard v0.1.0.
 | `artio-custody/` | artio-custody | Card tokenisation vault: random tokens with no mathematical link to the card number | BSL 1.1 |
 | `artio-keyring/` | artio-keyring | A data key per person, and erasure by destroying it | BSL 1.1 |
 | `artio-dr/` | artio-dr | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | BSL 1.1 |
-| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program. v1.0.0 | Apache 2.0 |
+| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program. v1.1.0 | Apache 2.0 |
 | `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform. v0.1.2 | Apache 2.0 |
 | `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source. v0.2.0 | Apache 2.0 |
 | `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go | Apache 2.0 |
