@@ -66,10 +66,12 @@ What is true today, in three words used the same way in every part:
   replication pairs in artio-dr, the multi-host estate installer, the
   authoring UI and API (dev-phase), and the AIX builds.
 
-The platform core has no tagged release yet; each part's `main` is what
-exists, gated by its CI. The Apache-2.0 libraries are released: artio-connect
-v1.0.0, artio-hana v0.1.0, artio-connector-mongodb v0.1.0 and gomainframe
-v1.1.0.
+Every part has a tagged release, and this repository pins each submodule to
+it. Platform core (BSL 1.1): artio-ingest v1.1.0, artio-etl v1.3.0,
+artio-orchestra v1.0.2, artio-custody v1.0.1, artio-keyring v1.1.0 and
+artio-dr v1.1.0. Apache-2.0 libraries and connectors: artio-connect v1.0.0,
+artio-hana v0.1.2, artio-connector-mongodb v0.2.0, gomainframe v1.3.0,
+mainframeconv v1.1.0, thriftsasl v1.0.1 and avroguard v0.1.0.
 
 ## Limits
 
@@ -102,8 +104,8 @@ v1.1.0.
 | `artio-keyring/` | artio-keyring | A data key per person, and erasure by destroying it | BSL 1.1 |
 | `artio-dr/` | artio-dr | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | BSL 1.1 |
 | `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program. v1.0.0 | Apache 2.0 |
-| `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform. v0.1.0 | Apache 2.0 |
-| `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source. v0.1.0 | Apache 2.0 |
+| `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform. v0.1.2 | Apache 2.0 |
+| `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source. v0.2.0 | Apache 2.0 |
 | `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go | Apache 2.0 |
 | `mainframeconv/` | mainframeconv | Converter from mainframe files to Parquet, Avro, CSV and JSON | Apache 2.0 |
 | `thriftsasl/` | thriftsasl | Thrift SASL transport with Kerberos, used by artio-dr | Apache 2.0 |
