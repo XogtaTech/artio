@@ -20,7 +20,7 @@ inside the extract, on premises, before any file is written.
 | See what Artio is, how the parts connect, and how it compares with DuckDB, Polars and Spark | `index.html`, the platform page |
 | Run the whole platform on one machine | [Run the demo](#run-the-demo) below, then `artio-ingest/deploy/platform-demo/RUNBOOK.md` |
 | Read a source Artio does not have yet | [Add your own source](#add-your-own-source) below |
-| Read mainframe files without the platform | `mainframeconv/` (a command-line converter) or `mainframego/` (the Go library) |
+| Read or write mainframe files without the platform | `mainframeconv/` (a command-line converter) or `mainframego/` (the Go library) |
 | Build or change one part | That part's own `README.md`; each repository has its own `ci/check.sh`, the gate its CI runs |
 
 ## Get everything
@@ -70,8 +70,8 @@ Every part has a tagged release, and this repository pins each submodule to
 it. Platform core (BSL 1.1): artio-ingest v1.3.0, artio-etl v1.4.0,
 artio-orchestra v1.2.0, artio-custody v1.2.0, artio-keyring v1.3.0 and
 artio-dr v1.2.0. Apache-2.0 libraries and connectors: artio-connect v1.2.0,
-artio-hana v0.2.0, artio-connector-mongodb v0.4.0, gomainframe v1.3.0,
-mainframeconv v1.1.1, thriftsasl v1.0.1 and avroguard v0.1.0.
+artio-hana v0.2.0, artio-connector-mongodb v0.4.0, gomainframe v1.4.0,
+mainframeconv v1.2.0, thriftsasl v1.0.1 and avroguard v0.1.0.
 
 ## Limits
 
@@ -119,8 +119,8 @@ mainframeconv v1.1.1, thriftsasl v1.0.1 and avroguard v0.1.0.
 | `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program. v1.2.0 | Apache 2.0 |
 | `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform. v0.2.0 | Apache 2.0 |
 | `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source. v0.4.0 | Apache 2.0 |
-| `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go | Apache 2.0 |
-| `mainframeconv/` | mainframeconv | Converter from mainframe files to Parquet, Avro, CSV and JSON | Apache 2.0 |
+| `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go, read and written | Apache 2.0 |
+| `mainframeconv/` | mainframeconv | Converter from mainframe files to Parquet, Avro, CSV and JSON, and back to mainframe files | Apache 2.0 |
 | `thriftsasl/` | thriftsasl | Thrift SASL transport with Kerberos, used by artio-dr | Apache 2.0 |
 | `avroguard/` | avroguard | Bounds-checks Avro files before decoding (GO-2026-5046/5047/5048), used by artio-dr, artio-custody and artio-ingest | Apache 2.0 |
 
