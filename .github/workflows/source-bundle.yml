@@ -45,7 +45,15 @@ jobs:
             echo "Umbrella commit: $(git rev-parse HEAD)"
             echo
             echo "Each folder is that repository at the commit pinned here:"
-            git submodule foreach --quiet 'printf "%-26s %s %s\n" "$sm_path" "$(git rev-parse HEAD)" "$(git describe --tags --exact-match 2>/dev/null || echo untagged)"'
+            # The checkout is shallow and has no tags, so ask the remote which
+            # tags point at the pinned commit; a plain vX.Y.Z wins over a
+            # module tag such as core/vX.Y.Z.
+            git submodule foreach --quiet '
+              h=$(git rev-parse HEAD)
+              tags=$(git ls-remote --tags origin | awk -v h="$h" "\$1==h {sub(\"refs/tags/\",\"\",\$2); sub(/\\^\\{\\}\$/,\"\",\$2); print \$2}" | sort -u)
+              t=$(printf "%s\n" "$tags" | grep -E "^v[0-9]" | sort -V | tail -1)
+              [ -n "$t" ] || t=$(printf "%s\n" "$tags" | grep . | sort -V | tail -1)
+              printf "%-26s %s %s\n" "$sm_path" "$h" "${t:-untagged}"'
           } > MANIFEST.txt
           cat MANIFEST.txt
           mkdir -p dist
