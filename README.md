@@ -33,7 +33,7 @@ platform demo expects: it runs every part together. Building does not need
 it. Each repository builds on its own, and each command installs from its
 module path, with its sibling modules required by version:
 
-    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@v1.2.0
+    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@v1.3.0
     go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.4.0
 
 (Go 1.26 or later; `go` fetches the toolchain a module asks for. Use `@main`
@@ -67,10 +67,10 @@ What is true today, in three words used the same way in every part:
   authoring UI and API (dev-phase), and the AIX builds.
 
 Every part has a tagged release, and this repository pins each submodule to
-it. Platform core (BSL 1.1): artio-ingest v1.2.0, artio-etl v1.4.0,
+it. Platform core (BSL 1.1): artio-ingest v1.3.0, artio-etl v1.4.0,
 artio-orchestra v1.2.0, artio-custody v1.2.0, artio-keyring v1.3.0 and
-artio-dr v1.2.0. Apache-2.0 libraries and connectors: artio-connect v1.1.1,
-artio-hana v0.2.0, artio-connector-mongodb v0.3.0, gomainframe v1.3.0,
+artio-dr v1.2.0. Apache-2.0 libraries and connectors: artio-connect v1.2.0,
+artio-hana v0.2.0, artio-connector-mongodb v0.4.0, gomainframe v1.3.0,
 mainframeconv v1.1.1, thriftsasl v1.0.1 and avroguard v0.1.0.
 
 ## Limits
@@ -85,8 +85,12 @@ mainframeconv v1.1.1, thriftsasl v1.0.1 and avroguard v0.1.0.
   125,000 a second across a ten-server lab estate; repeat loads, which find
   every card and person already held, ran at 2.1M rows/s with five source
   kinds at once and 3.75M with one mainframe feed on each of six servers.
-- **Installed connectors are trusted like the platform binary**: they get the
-  source's credential and are neither signed nor sandboxed (see
+- **Installed connectors are sandboxed only on Linux, and signed only if you
+  ask.** With trusted keys configured, an unsigned connector is refused. On
+  Linux, Landlock and a seccomp deny-list confine its files and syscalls.
+  Its network is limited by TCP port only, and only when a signed manifest
+  says so. On macOS and Windows there is no sandbox. Either way a connector
+  is handed the source's credential (see
   [Add your own source](#add-your-own-source)).
 - **Secrets come from files by default.** Every part reads a secret `NAME`
   from the owner-only file that `NAME_FILE` names, and refuses it as a plain
@@ -112,9 +116,9 @@ mainframeconv v1.1.1, thriftsasl v1.0.1 and avroguard v0.1.0.
 | `artio-custody/` | artio-custody | Card tokenisation vault: random tokens with no mathematical link to the card number | BSL 1.1 |
 | `artio-keyring/` | artio-keyring | A data key per person, and erasure by destroying it | BSL 1.1 |
 | `artio-dr/` | artio-dr | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | BSL 1.1 |
-| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program. v1.1.1 | Apache 2.0 |
+| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program. v1.2.0 | Apache 2.0 |
 | `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform. v0.2.0 | Apache 2.0 |
-| `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source. v0.3.0 | Apache 2.0 |
+| `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source. v0.4.0 | Apache 2.0 |
 | `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go | Apache 2.0 |
 | `mainframeconv/` | mainframeconv | Converter from mainframe files to Parquet, Avro, CSV and JSON | Apache 2.0 |
 | `thriftsasl/` | thriftsasl | Thrift SASL transport with Kerberos, used by artio-dr | Apache 2.0 |
@@ -154,12 +158,29 @@ conformance suite.
   environment of its own. [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb)
   is the example to copy.
 
-  Nothing signs or sandboxes that program: it runs as the platform's account
-  and is handed the credential, so the connectors directory is exactly as
-  trusted as the platform binary. Keep it writable only by that account. To
-  run only the executables you have vetted, set `ARTIO_CONNECTORS_ALLOW` to a
-  `sha256sum`-format list of them; anything unlisted or changed is refused
-  before it runs (artio-ingest's `artio-extract/README.md`).
+  **Signatures.** Sign it with artio-connect's `artio-connect-sign` and
+  set `ARTIO_CONNECTORS_TRUSTED_KEYS` on the platform. A connector that is
+  unsigned, signed by another key, or changed since signing is then refused
+  before it runs. Without trusted keys signatures are not checked, and the
+  platform warns once unless `ARTIO_CONNECTORS_ALLOW`, a `sha256sum`-format
+  list of vetted executables, pins them instead; that list still works
+  alongside signatures.
+
+  **Sandbox, Linux only.** By default, as far as the kernel allows:
+  - Landlock limits the connector to reading its own directory and system
+    files, and writing only a private temporary directory.
+  - A signed manifest can limit TCP connections to listed ports, or forbid
+    them (Linux 6.7 or later). Hosts and UDP are not limited.
+  - A seccomp deny-list removes ptrace, mount, namespaces, bpf and similar
+    calls.
+  - `no_new_privs` is set and core dumps are off.
+
+  Use `ARTIO_CONNECTORS_SANDBOX_READ` to grant a file such as a TLS CA, and
+  `ARTIO_CONNECTORS_SANDBOX=strict|off`. **macOS and Windows get
+  signatures only.** Keep the connectors directory writable only by the
+  platform's account. What is and is not enforced is listed in artio-ingest's
+  `artio-extract/README.md` and artio-connect's
+  `docs/design/connector-trust.md`.
 - **Or compile it in**, as [artio-hana](https://github.com/xogtatech/artio-hana)
   is: a blank import in artio-extract's `connectors.go`, for a source that
   ships with the platform.
