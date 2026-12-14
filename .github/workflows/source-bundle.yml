@@ -57,8 +57,19 @@ jobs:
           } > MANIFEST.txt
           cat MANIFEST.txt
           mkdir -p dist
-          # Copy without any .git, then archive from a top folder named $BASE.
-          rsync -a --exclude='.git' --exclude='dist' ./ "dist/$BASE/"
+          # Copy without any .git and without CI: the archive is source to
+          # read and build, so every part's GitHub workflows (.github/), every ci/
+          # folder (the per-repository gates and the nightly scale-test harness)
+          # and any other CI config stay in the repositories.
+          # Then archive from a top folder named $BASE.
+          rsync -a --exclude='.git' --exclude='/dist' \
+            --exclude='.github/' --exclude='ci/' \
+            --exclude='.gitlab-ci.yml' --exclude='.circleci/' --exclude='.travis.yml' \
+            --exclude='azure-pipelines.yml' --exclude='Jenkinsfile' \
+            ./ "dist/$BASE/"
+          if find "dist/$BASE" \( -name .github -o -name ci -o -name .circleci -o -name .gitlab-ci.yml \) | grep -q .; then
+            echo "::error::CI files left in the bundle"; exit 1
+          fi
           cd dist
           zip -qr "$BASE.zip" "$BASE"
           tar -czf "$BASE.tar.gz" "$BASE"

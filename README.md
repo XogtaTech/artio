@@ -21,7 +21,7 @@ inside the extract, on premises, before any file is written.
 | Run the whole platform on one machine | [Run the demo](#run-the-demo) below, then `artio-ingest/deploy/platform-demo/RUNBOOK.md` |
 | Read a source Artio does not have yet | [Add your own source](#add-your-own-source) below |
 | Read or write mainframe files without the platform | `mainframeconv/` (a command-line converter) or `mainframego/` (the Go library) |
-| Build or change one part | That part's own `README.md`; each repository has its own `ci/check.sh`, the gate its CI runs |
+| Build or change one part | That part's own `README.md`; each repository has its own `ci/check.sh`, the gate its CI runs (in a clone; the full-source download leaves CI out) |
 
 ## Get everything
 
@@ -32,7 +32,7 @@ GitHub's **Download ZIP** button does not work for this repository: it leaves
 every part's folder empty, because GitHub's archives skip submodules. Clone as
 above, or download `artio-<version>-full-source.zip` from the
 [releases](https://github.com/xogtatech/artio/releases) page, which holds
-every part at its pinned commit.
+every part at its pinned commit, without CI files (`.github/`, `ci/`).
 
 The repositories land side by side under `artio/`, which is the layout the
 platform demo expects: it runs every part together. Building does not need
