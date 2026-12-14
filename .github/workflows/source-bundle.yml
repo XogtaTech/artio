@@ -7,7 +7,10 @@
 #
 # A pushed tag v* attaches the bundle to that tag's GitHub release (creating
 # the release if there is none). A manual run builds the same files as a
-# workflow artifact and publishes nothing.
+# workflow artifact and publishes nothing, unless it is given an existing
+# release tag: then it checks out that tag's pins, packages them with this
+# workflow's current rules, and replaces that release's bundle files.
+# The tag itself never moves.
 
 name: source-bundle
 
@@ -15,6 +18,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Existing release tag whose bundle to rebuild (leave empty for an artifact only)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -25,13 +33,18 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          ref: ${{ inputs.release || github.ref }}
           submodules: recursive
           fetch-depth: 1
 
       - name: Name the bundle
         id: name
+        env:
+          REBUILD: ${{ inputs.release }}
         run: |
-          if [ "${GITHUB_REF_TYPE}" = tag ]; then v="${GITHUB_REF_NAME}"; else v="main-$(git rev-parse --short HEAD)"; fi
+          if [ -n "${REBUILD}" ]; then v="${REBUILD}"
+          elif [ "${GITHUB_REF_TYPE}" = tag ]; then v="${GITHUB_REF_NAME}"
+          else v="main-$(git rev-parse --short HEAD)"; fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "base=artio-$v-full-source" >> "$GITHUB_OUTPUT"
 
@@ -85,10 +98,13 @@ jobs:
           path: dist/*
 
       - name: Attach to the release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || inputs.release != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.release || github.ref_name }}
         run: |
+          if [ -n "${{ inputs.release }}" ]; then
+            gh release view "$TAG" >/dev/null || { echo "::error::no release $TAG to rebuild"; exit 1; }
+          fi
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Artio $TAG" --notes "Every part at the commit this tag pins. GitHub's own source archives below leave the submodule folders empty; use artio-$TAG-full-source.zip (or .tar.gz) instead. MANIFEST.txt lists each part's commit and tag."
           gh release upload "$TAG" dist/* --clobber
