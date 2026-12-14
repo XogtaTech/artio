@@ -85,8 +85,11 @@ mainframeconv v1.1.1, thriftsasl v1.0.1 and avroguard v0.1.0.
   125,000 a second across a ten-server lab estate; repeat loads, which find
   every card and person already held, ran at 2.1M rows/s with five source
   kinds at once and 3.75M with one mainframe feed on each of six servers.
-- **Installed connectors are trusted like the platform binary**: they get the
-  source's credential and are neither signed nor sandboxed (see
+- **Installed connectors are sandboxed only on Linux, and signed only if you
+  ask.** With trusted keys configured, an unsigned connector is refused. On
+  Linux, Landlock and a seccomp deny-list confine its files and syscalls.
+  Its network is limited by TCP port only, and only when a signed manifest
+  says so. On macOS and Windows there is no sandbox (see
   [Add your own source](#add-your-own-source)).
 - **Security testing so far is internal**, and nothing is certified. See
   [SECURITY.md](SECURITY.md).
@@ -147,12 +150,28 @@ conformance suite.
   environment of its own. [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb)
   is the example to copy.
 
-  Nothing signs or sandboxes that program: it runs as the platform's account
-  and is handed the credential, so the connectors directory is exactly as
-  trusted as the platform binary. Keep it writable only by that account. To
-  run only the executables you have vetted, set `ARTIO_CONNECTORS_ALLOW` to a
-  `sha256sum`-format list of them; anything unlisted or changed is refused
-  before it runs (artio-ingest's `artio-extract/README.md`).
+  **Signatures.** Sign it with artio-connect's `artio-connect-sign` and
+  set `ARTIO_CONNECTORS_TRUSTED_KEYS` on the platform. A connector that is
+  unsigned, signed by another key, or changed since signing is then refused
+  before it runs. Without trusted keys nothing is checked, and the platform
+  says so once. `ARTIO_CONNECTORS_ALLOW`, a `sha256sum`-format list, still
+  works alongside.
+
+  **Sandbox, Linux only.** By default, as far as the kernel allows:
+  - Landlock limits the connector to reading its own directory and system
+    files, and writing only a private temporary directory.
+  - A signed manifest can limit TCP connections to listed ports. Hosts and
+    UDP are not limited.
+  - A seccomp deny-list removes ptrace, mount, namespaces, bpf and similar
+    calls.
+  - `no_new_privs` is set and core dumps are off.
+
+  Use `ARTIO_CONNECTORS_SANDBOX_READ` to grant a file such as a TLS CA, and
+  `ARTIO_CONNECTORS_SANDBOX=strict|off`. **macOS and Windows get
+  signatures only.** Keep the connectors directory writable only by the
+  platform's account. What is and is not enforced is listed in artio-ingest's
+  `artio-extract/README.md` and artio-connect's
+  `docs/design/connector-trust.md`.
 - **Or compile it in**, as [artio-hana](https://github.com/xogtatech/artio-hana)
   is: a blank import in artio-extract's `connectors.go`, for a source that
   ships with the platform.
