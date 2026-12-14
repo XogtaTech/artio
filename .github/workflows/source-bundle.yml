@@ -1,0 +1,75 @@
+# Builds the whole platform's source as one download.
+#
+# GitHub's "Download ZIP" leaves every submodule folder empty, so this
+# workflow checks out each part at the commit this repository pins and
+# packages the lot, without .git, as artio-<version>-full-source.zip and
+# .tar.gz, with SHA256SUMS and a MANIFEST of what each folder holds.
+#
+# A pushed tag v* attaches the bundle to that tag's GitHub release (creating
+# the release if there is none). A manual run builds the same files as a
+# workflow artifact and publishes nothing.
+
+name: source-bundle
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Name the bundle
+        id: name
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then v="${GITHUB_REF_NAME}"; else v="main-$(git rev-parse --short HEAD)"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "base=artio-$v-full-source" >> "$GITHUB_OUTPUT"
+
+      - name: Package
+        env:
+          BASE: ${{ steps.name.outputs.base }}
+        run: |
+          set -eu
+          {
+            echo "Artio full source, ${BASE#artio-}"
+            echo "Umbrella commit: $(git rev-parse HEAD)"
+            echo
+            echo "Each folder is that repository at the commit pinned here:"
+            git submodule foreach --quiet 'printf "%-26s %s %s\n" "$sm_path" "$(git rev-parse HEAD)" "$(git describe --tags --exact-match 2>/dev/null || echo untagged)"'
+          } > MANIFEST.txt
+          cat MANIFEST.txt
+          mkdir -p dist
+          # Copy without any .git, then archive from a top folder named $BASE.
+          rsync -a --exclude='.git' --exclude='dist' ./ "dist/$BASE/"
+          cd dist
+          zip -qr "$BASE.zip" "$BASE"
+          tar -czf "$BASE.tar.gz" "$BASE"
+          rm -rf "$BASE"
+          sha256sum "$BASE.zip" "$BASE.tar.gz" > SHA256SUMS
+          cp ../MANIFEST.txt .
+          ls -l
+
+      - name: Keep as artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.name.outputs.base }}
+          path: dist/*
+
+      - name: Attach to the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Artio $TAG" --notes "Every part at the commit this tag pins. GitHub's own source archives below leave the submodule folders empty; use artio-$TAG-full-source.zip (or .tar.gz) instead. MANIFEST.txt lists each part's commit and tag."
+          gh release upload "$TAG" dist/* --clobber

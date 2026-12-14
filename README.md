@@ -28,6 +28,12 @@ inside the extract, on premises, before any file is written.
     git clone --recurse-submodules https://github.com/xogtatech/artio.git
     cd artio
 
+GitHub's **Download ZIP** button does not work for this repository: it leaves
+every part's folder empty, because GitHub's archives skip submodules. Clone as
+above, or download `artio-<version>-full-source.zip` from the
+[releases](https://github.com/xogtatech/artio/releases) page, which holds
+every part at its pinned commit.
+
 The repositories land side by side under `artio/`, which is the layout the
 platform demo expects: it runs every part together. Building does not need
 it. Each repository builds on its own, and each command installs from its
