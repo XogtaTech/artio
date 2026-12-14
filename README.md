@@ -33,8 +33,8 @@ platform demo expects: it runs every part together. Building does not need
 it. Each repository builds on its own, and each command installs from its
 module path, with its sibling modules required by version:
 
-    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@v1.1.1
-    go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.3.1
+    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@v1.2.0
+    go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.4.0
 
 (Go 1.26 or later; `go` fetches the toolchain a module asks for. Use `@main`
 for the newest commit.)
@@ -67,9 +67,9 @@ What is true today, in three words used the same way in every part:
   authoring UI and API (dev-phase), and the AIX builds.
 
 Every part has a tagged release, and this repository pins each submodule to
-it. Platform core (BSL 1.1): artio-ingest v1.1.1, artio-etl v1.3.1,
-artio-orchestra v1.1.0, artio-custody v1.1.0, artio-keyring v1.2.0 and
-artio-dr v1.1.1. Apache-2.0 libraries and connectors: artio-connect v1.1.1,
+it. Platform core (BSL 1.1): artio-ingest v1.2.0, artio-etl v1.4.0,
+artio-orchestra v1.2.0, artio-custody v1.2.0, artio-keyring v1.3.0 and
+artio-dr v1.2.0. Apache-2.0 libraries and connectors: artio-connect v1.1.1,
 artio-hana v0.2.0, artio-connector-mongodb v0.3.0, gomainframe v1.3.0,
 mainframeconv v1.1.1, thriftsasl v1.0.1 and avroguard v0.1.0.
 
@@ -88,6 +88,13 @@ mainframeconv v1.1.1, thriftsasl v1.0.1 and avroguard v0.1.0.
 - **Installed connectors are trusted like the platform binary**: they get the
   source's credential and are neither signed nor sandboxed (see
   [Add your own source](#add-your-own-source)).
+- **Secrets come from files by default.** Every part reads a secret `NAME`
+  from the owner-only file that `NAME_FILE` names, and refuses it as a plain
+  environment variable at startup, naming the variable to move. To accept
+  the variable instead, with one warning each, pass `-allow-env-secrets`
+  (`--allow-env-secrets` for Orchestra) or set `ARTIO_ALLOW_ENV_SECRETS=1`.
+  Variables a library reads for itself, such as `PGPASSWORD` or a cloud
+  SDK's own, are outside that rule.
 - **Security testing so far is internal**, and nothing is certified. See
   [SECURITY.md](SECURITY.md).
 - **One machine per transform**: the Go engine scales up, not out; a larger
