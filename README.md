@@ -18,7 +18,7 @@ inside the extract, on premises, before any file is written.
 | You want to | Go to |
 |---|---|
 | See what Artio is, how the parts connect, and how it compares with DuckDB, Polars and Spark | `index.html`, the platform page |
-| Run the whole platform on one machine | [Run the demo](#run-the-demo) below, then `artio-ingest/deploy/platform-demo/RUNBOOK.md` |
+| Run the whole platform on one machine | [Run the demo](#run-the-demo) below: what a run involves, the quickest run (about 14 minutes), and how to choose what runs |
 | Read a source Artio does not have yet | [Add your own source](#add-your-own-source) below |
 | Read or write mainframe files without the platform | `mainframeconv/` (a command-line converter) or `mainframego/` (the Go library) |
 | Build or change one part | That part's own `README.md`; each repository has its own `ci/check.sh`, the gate its CI runs (in a clone; the full-source download leaves CI out) |
@@ -55,10 +55,8 @@ To move every part to its newest `main`:
 
 ## Status
 
-What is true today, in three words used the same way in every part:
+What is true today, in two words used the same way in every part:
 
-- **Production-proven** (has run a customer's production workload):
-  **none of Artio yet.**
 - **Live-tested** (run end to end against real servers, files and clouds in
   a recorded run whose evidence is committed): ingestion from mainframe files
   and 16 source kinds, the five protection modes against a real Custody and
@@ -114,40 +112,107 @@ mainframeconv v1.2.0, thriftsasl v1.0.1 and avroguard v0.1.0.
 
 ## The parts
 
-| Path | Repository | What it is | Licence |
-|---|---|---|---|
-| `artio-ingest/` | artio-ingest | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | BSL 1.1 |
-| `artio-etl/` | artio-etl | The Go transform engine, and the PySpark engine that runs the same pipeline document | BSL 1.1 |
-| `artio-orchestra/` | artio-orchestra | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | BSL 1.1 |
-| `artio-custody/` | artio-custody | Card tokenisation vault: random tokens with no mathematical link to the card number | BSL 1.1 |
-| `artio-keyring/` | artio-keyring | A data key per person, and erasure by destroying it | BSL 1.1 |
-| `artio-dr/` | artio-dr | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | BSL 1.1 |
-| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program. v1.2.0 | Apache 2.0 |
-| `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform. v0.2.1 | Apache 2.0 |
-| `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source. v0.4.0 | Apache 2.0 |
-| `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go, read and written | Apache 2.0 |
-| `mainframeconv/` | mainframeconv | Converter from mainframe files to Parquet, Avro, CSV and JSON, and back to mainframe files | Apache 2.0 |
-| `thriftsasl/` | thriftsasl | Thrift SASL transport with Kerberos, used by artio-dr | Apache 2.0 |
-| `avroguard/` | avroguard | Bounds-checks Avro files before decoding (GO-2026-5046/5047/5048), used by artio-dr, artio-custody and artio-ingest | Apache 2.0 |
+| Path | Repository | What it is | Release | Licence |
+|---|---|---|---|---|
+| `artio-ingest/` | [artio-ingest](https://github.com/xogtatech/artio-ingest) | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | [v1.4.0](https://github.com/xogtatech/artio-ingest/releases/tag/v1.4.0) | BSL 1.1 |
+| `artio-etl/` | [artio-etl](https://github.com/xogtatech/artio-etl) | The Go transform engine, and the PySpark engine that runs the same pipeline document | [v1.4.0](https://github.com/xogtatech/artio-etl/releases/tag/v1.4.0) | BSL 1.1 |
+| `artio-orchestra/` | [artio-orchestra](https://github.com/xogtatech/artio-orchestra) | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | [v1.2.0](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.2.0) | BSL 1.1 |
+| `artio-custody/` | [artio-custody](https://github.com/xogtatech/artio-custody) | Card tokenisation vault: random tokens with no mathematical link to the card number | [v1.2.0](https://github.com/xogtatech/artio-custody/releases/tag/v1.2.0) | BSL 1.1 |
+| `artio-keyring/` | [artio-keyring](https://github.com/xogtatech/artio-keyring) | A data key per person, and erasure by destroying it | [v1.3.0](https://github.com/xogtatech/artio-keyring/releases/tag/v1.3.0) | BSL 1.1 |
+| `artio-dr/` | [artio-dr](https://github.com/xogtatech/artio-dr) | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | [v1.2.0](https://github.com/xogtatech/artio-dr/releases/tag/v1.2.0) | BSL 1.1 |
+| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program | [v1.2.0](https://github.com/xogtatech/artio-connect/releases/tag/v1.2.0) | Apache 2.0 |
+| `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform | [v0.2.1](https://github.com/xogtatech/artio-hana/releases/tag/v0.2.1) | Apache 2.0 |
+| `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source | [v0.4.0](https://github.com/xogtatech/artio-connector-mongodb/releases/tag/v0.4.0) | Apache 2.0 |
+| `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go, read and written | [v1.4.0](https://github.com/xogtatech/gomainframe/releases/tag/v1.4.0) | Apache 2.0 |
+| `mainframeconv/` | [mainframeconv](https://github.com/xogtatech/mainframeconv) | Converter from mainframe files to Parquet, Avro, CSV and JSON, and back to mainframe files | [v1.2.0](https://github.com/xogtatech/mainframeconv/releases/tag/v1.2.0) | Apache 2.0 |
+| `thriftsasl/` | [thriftsasl](https://github.com/xogtatech/thriftsasl) | Thrift SASL transport with Kerberos, used by artio-dr | [v1.0.1](https://github.com/xogtatech/thriftsasl/releases/tag/v1.0.1) | Apache 2.0 |
+| `avroguard/` | [avroguard](https://github.com/xogtatech/avroguard) | Bounds-checks Avro files before decoding (GO-2026-5046/5047/5048), used by artio-dr, artio-custody and artio-ingest | [v0.1.0](https://github.com/xogtatech/avroguard/releases/tag/v0.1.0) | Apache 2.0 |
 
 gomainframe sits at `mainframego/`, the folder name the platform's scripts use.
 
 ## Run the demo
 
+The demo runs the whole platform on one machine: a retail bank's business
+days, end to end, with every part above doing its real job. One command
+runs it from nothing and asks no questions after it starts; every choice is
+an option on that command.
+
+### What a run involves
+
+| Step | What happens |
+|---|---|
+| Setup | Picks the demo's host ports (one already in use is moved to a free one and recorded), builds the Artio tools, prepares the consoles |
+| The estate | Artio Orchestra, the lake (Iceberg on S3-compatible storage), Artio Custody and Artio Keyring, Vault, Kafka, metrics, lineage, and the consoles |
+| Business days | The bank's sources (the customer profile in its core database, card transactions as a mainframe file, the branch table, a Kafka stream of customer events) ingested through Artio Orchestra, with sensitive columns tokenised or enciphered inside the extract, before a file is written; then the ETL to silver and gold tables. Day 2 changes the core table and loads it incrementally |
+| Key management | After day 1, on the data it loaded: the key that seals card numbers is rotated in Artio Custody, online, and the old one retired; one customer is erased under GDPR Article 17 by destroying their key in Artio Keyring (crypto-shredding: every copy of their data becomes unreadable, nothing is rewritten, and an attestation is written); and Keyring's KEK over every customer's key is rotated on an approved change and the old one retired. Day 2 then runs on the new keys |
+| Onboarding sets | Two schemas, an EHR system's and a bank's, onboarded through the authoring console on each chosen database: the schema read and classified, the contract confirmed, registered in Orchestra, run in full and then incrementally |
+| Artio DR | The lake replicated to a second catalog (and, if asked for, to a Kerberized Hadoop and Hive) |
+| Evidence | Screenshots and records of what ran, kept under `evidence/` |
+
+At the end it prints a summary of every step and leaves the consoles up:
+authoring (5173), Orchestra (5174), the ETL editor (5175), Grafana (3000)
+and lineage (3001), each on `localhost` unless that port was taken.
+
+### The quickest run
+
+One database, one onboarding set, one business day, a smaller bank:
+
+    ./run-all.sh --sources postgres --sets bank --days 1 --customers 10000
+
+It still runs every part: the estate, a business day through Orchestra with
+the data protected in the extract, one database onboarded through the
+console, DR and the evidence. On a Mac it took about 14 minutes from an
+empty Docker cache, most of it downloading the estate's images (about 8.5 GB
+unpacked).
+
+### Choosing what runs
+
+| Option | What it changes |
+|---|---|
+| `--sources postgres,mysql,...` | The databases the sets onboard: `sqlite postgres mysql mariadb oracle sqlserver db2 sybase hana mongodb`, `all` (the default) or `none`. Each database's image is downloaded only if it is chosen. The bank's core profile lives in Oracle when Oracle is chosen, in Postgres otherwise |
+| `--sets bank` | The onboarding sets: `ehr`, `bank` (the default is both) or `none`. The bank set is the quicker |
+| `--days 1` | Business days (default 2). Day 1 is the first load; day 2 adds a day of changes, loaded incrementally |
+| `--customers 10000` | The bank's size (default 100,000) |
+| `--accept-db2-licence` | Adds Db2, with IBM's driver, whose licence this accepts. Without it Db2 is left out |
+| `--with-hadoop-dr` | Adds DR's Kerberized Hadoop and Hive leg |
+| `--stop-after` | Stops the estate at the end instead of leaving the consoles up |
+
+How long it takes, measured from an empty Docker cache (most of a first run
+is downloading images; a second run reuses them):
+
+| Run | Mac (Apple silicon) | Linux or Windows (WSL 2), x86-64 |
+|---|---|---|
+| `--sources postgres --sets bank --days 1 --customers 10000` | about 14 minutes | not yet measured |
+| `--sources postgres,mysql,mongodb` | about 36 minutes | not yet measured |
+| Every source (Mac: 8 kinds; x86-64: all 10, with Db2) | about 2.5 hours | about 4 to 4.5 hours |
+
+SAP HANA express runs only on an x86-64 Linux host (including WSL 2), so on
+a Mac it is left out.
+
+### Where to run it
+
+**In Docker (the easiest).** The only thing the machine needs is Docker.
+From the unpacked full-source download (or a clone):
+
+    docker build -f artio-ingest/deploy/platform-demo/docker/Dockerfile -t artio-demo .
+    docker run --privileged --name artio-demo -v artio-demo-docker:/var/lib/docker \
+      -p 127.0.0.1:5173:5173 -p 127.0.0.1:5174:5174 -p 127.0.0.1:5175:5175 \
+      -p 127.0.0.1:3000:3000 -p 127.0.0.1:3001:3001 \
+      artio-demo --sources postgres --sets bank --days 1 --customers 10000
+
+The options after `artio-demo` are `run-all.sh`'s. The details, including
+why it needs `--privileged`, are in
+`artio-ingest/deploy/platform-demo/docker/README.md`.
+
+**On the machine itself.** On a Mac (Colima or Docker Desktop), on Linux,
+or on Windows inside WSL 2, with Go, Node, Python and Docker installed:
+
     cd artio-ingest/deploy/platform-demo
-    ./setup.sh
+    ./run-all.sh --sources postgres --sets bank --days 1 --customers 10000
 
-then `RUNBOOK.md` in that directory. One sequence exercises every part above:
-three business days through Artio Orchestra; the EHR set in 16 source kinds
-(ten databases, among them SAP HANA through its connector and MongoDB
-through one run as its own program, and six file formats, EBCDIC read a
-second way by mainframeconv); the EHR and bank databases onboarded through
-the UI; and Artio DR replicating the lake to a second catalog and a
-Kerberized Hadoop and Hive.
-
-It runs on Linux and on a Mac (Colima, with Rosetta for the amd64-only
-engines). SAP HANA express needs an x86_64 Linux host; on a Mac every other
-kind runs.
+The prerequisites for each system are in
+`artio-ingest/deploy/platform-demo/GUIDE.md`, section 1, and each step on
+its own is in `RUNBOOK.md` beside it.
 
 ## Add your own source
 
