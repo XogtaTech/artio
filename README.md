@@ -55,10 +55,8 @@ To move every part to its newest `main`:
 
 ## Status
 
-What is true today, in three words used the same way in every part:
+What is true today, in two words used the same way in every part:
 
-- **Production-proven** (has run a customer's production workload):
-  **none of Artio yet.**
 - **Live-tested** (run end to end against real servers, files and clouds in
   a recorded run whose evidence is committed): ingestion from mainframe files
   and 16 source kinds, the five protection modes against a real Custody and
