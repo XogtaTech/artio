@@ -18,7 +18,7 @@ inside the extract, on premises, before any file is written.
 | You want to | Go to |
 |---|---|
 | See what Artio is, how the parts connect, and how it compares with DuckDB, Polars and Spark | `index.html`, the platform page |
-| Run the whole platform on one machine | [Run the demo](#run-the-demo) below: what a run involves, the quickest run (about 14 minutes), and how to choose what runs |
+| Run the whole platform on one machine | [Run the demo](#run-the-demo) below: what a run involves, the quickest run (about 15 minutes), and how to choose what runs |
 | Read a source Artio does not have yet | [Add your own source](#add-your-own-source) below |
 | Read or write mainframe files without the platform | `mainframeconv/` (a command-line converter) or `mainframego/` (the Go library) |
 | Build or change one part | That part's own `README.md`; each repository has its own `ci/check.sh`, the gate its CI runs (in a clone; the full-source download leaves CI out) |
@@ -161,7 +161,7 @@ One database, one onboarding set, one business day, a smaller bank:
 
 It still runs every part: the estate, a business day through Orchestra with
 the data protected in the extract, one database onboarded through the
-console, DR and the evidence. On a Mac it took about 14 minutes from an
+console, DR and the evidence. It takes about 15 minutes from an
 empty Docker cache, most of it downloading the estate's images (about 8.5 GB
 unpacked).
 
@@ -182,7 +182,7 @@ is downloading images; a second run reuses them):
 
 | Run | Mac (Apple silicon) | Linux or Windows (WSL 2), x86-64 |
 |---|---|---|
-| `--sources postgres --sets bank --days 1 --customers 10000` | about 14 minutes | not yet measured |
+| `--sources postgres --sets bank --days 1 --customers 10000` | about 15 minutes | about 15 minutes |
 | `--sources postgres,mysql,mongodb` | about 36 minutes | not yet measured |
 | Every source (Mac: 8 kinds; x86-64: all 10, with Db2) | about 2.5 hours | about 4 to 4.5 hours |
 
@@ -191,17 +191,18 @@ a Mac it is left out.
 
 ### Where to run it
 
-**In Docker (the easiest).** The only thing the machine needs is Docker.
-From the unpacked full-source download (or a clone):
+**In Docker (the easiest).** The only thing the machine needs is Docker:
 
-    docker build -f artio-ingest/deploy/platform-demo/docker/Dockerfile -t artio-demo .
     docker run --privileged --name artio-demo -v artio-demo-docker:/var/lib/docker \
       -p 127.0.0.1:5173:5173 -p 127.0.0.1:5174:5174 -p 127.0.0.1:5175:5175 \
       -p 127.0.0.1:3000:3000 -p 127.0.0.1:3001:3001 \
-      artio-demo --sources postgres --sets bank --days 1 --customers 10000
+      ghcr.io/xogtatech/artio-demo --sources postgres --sets bank --days 1 --customers 10000
 
-The options after `artio-demo` are `run-all.sh`'s. The details, including
-why it needs `--privileged`, are in
+The image is [`ghcr.io/xogtatech/artio-demo`](https://github.com/xogtatech/artio/pkgs/container/artio-demo),
+for x86-64 and Arm (Apple silicon) alike. Every tag is built and runs this
+demo in CI before it is published. The options after the image name are
+`run-all.sh`'s. The details, including why it needs `--privileged` and how to
+build the image yourself, are in
 `artio-ingest/deploy/platform-demo/docker/README.md`.
 
 **On the machine itself.** On a Mac (Colima or Docker Desktop), on Linux,
