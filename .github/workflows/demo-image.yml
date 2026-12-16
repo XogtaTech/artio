@@ -91,22 +91,36 @@ jobs:
         env:
           TAG: ${{ steps.tag.outputs.tag }}
 
+      # Marquez, the demo's lineage service, publishes x86-64 images only. On a
+      # Mac, Docker Desktop and Colima run them through Rosetta or QEMU; the
+      # Arm runner needs the same once, or Marquez never starts.
+      - name: x86-64 emulation for Marquez
+        if: matrix.arch == 'arm64'
+        run: docker run --privileged --rm tonistiigi/binfmt:qemu-v9.2.2@sha256:1b804311fe87047a4c96d38b4b3ef6f62fca8cd125265917a9e3dc3c996c39e6 --install amd64
+
       - name: Run the quickest demo in the image
+        timeout-minutes: 75
         run: |
           docker run -d --privileged --name artio-demo -v artio-demo-docker:/var/lib/docker \
             -p 127.0.0.1:5173:5173 -p 127.0.0.1:5174:5174 -p 127.0.0.1:5175:5175 \
             -p 127.0.0.1:3000:3000 -p 127.0.0.1:3001:3001 \
             "$IMAGE:$TAG-${{ matrix.arch }}" --sources postgres --sets bank --days 1 --customers 10000
-          until docker logs artio-demo 2>&1 | grep -q -E '^  (every step passed|some steps FAILED)'; do
+          # Each step's line as it happens, so a slow step shows while it runs.
+          seen=0
+          # Read the log into a variable before matching: with pipefail,
+          # `docker logs | grep -q` can report no match after grep has found one.
+          until grep -q -E '^  (every step passed|some steps FAILED)' <<<"$(docker logs artio-demo 2>&1)"; do
             sleep 30
+            n=$(docker logs artio-demo 2>&1 | wc -l)
+            if [ "$n" -gt "$seen" ]; then docker logs artio-demo 2>&1 | sed -n "$((seen + 1)),${n}p"; seen=$n; fi
             [ "$(docker inspect -f '{{.State.Running}}' artio-demo)" = true ] || { docker logs artio-demo 2>&1 | tail -40; exit 1; }
           done
-          docker logs artio-demo 2>&1 | sed -n '/^run-all:/,$p'
+          docker logs artio-demo 2>&1 | sed -n "$((seen + 1)),\$p"
           for p in 5173 5174 5175 3000 3001; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$p/")
             echo "console :$p $code"; [ "$code" = 200 ] || exit 1
           done
-          docker logs artio-demo 2>&1 | grep -q '^  every step passed'
+          grep -q '^  every step passed' <<<"$(docker logs artio-demo 2>&1)"
         env:
           TAG: ${{ steps.tag.outputs.tag }}
 
