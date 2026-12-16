@@ -18,7 +18,7 @@ inside the extract, on premises, before any file is written.
 | You want to | Go to |
 |---|---|
 | See what Artio is, how the parts connect, and how it compares with DuckDB, Polars and Spark | `index.html`, the platform page |
-| Run the whole platform on one machine | [Run the demo](#run-the-demo) below, then `artio-ingest/deploy/platform-demo/RUNBOOK.md` |
+| Run the whole platform on one machine | [Run the demo](#run-the-demo) below: what a run involves, the quickest run (about 14 minutes), and how to choose what runs |
 | Read a source Artio does not have yet | [Add your own source](#add-your-own-source) below |
 | Read or write mainframe files without the platform | `mainframeconv/` (a command-line converter) or `mainframego/` (the Go library) |
 | Build or change one part | That part's own `README.md`; each repository has its own `ci/check.sh`, the gate its CI runs (in a clone; the full-source download leaves CI out) |
@@ -134,20 +134,86 @@ gomainframe sits at `mainframego/`, the folder name the platform's scripts use.
 
 ## Run the demo
 
+The demo runs the whole platform on one machine: a retail bank's business
+days, end to end, with every part above doing its real job. One command
+runs it from nothing and asks no questions after it starts; every choice is
+an option on that command.
+
+### What a run involves
+
+| Step | What happens |
+|---|---|
+| Setup | Picks the demo's host ports (one already in use is moved to a free one and recorded), builds the Artio tools, prepares the consoles |
+| The estate | Artio Orchestra, the lake (Iceberg on S3-compatible storage), Artio Custody and Artio Keyring, Vault, Kafka, metrics, lineage, and the consoles |
+| Business days | The bank's sources (the customer profile in its core database, card transactions as a mainframe file, the branch table, a Kafka stream of customer events) ingested through Artio Orchestra, with sensitive columns tokenised or enciphered inside the extract, before a file is written; then the ETL to silver and gold tables. Day 2 changes the core table and loads it incrementally |
+| Onboarding sets | Two schemas, an EHR system's and a bank's, onboarded through the authoring console on each chosen database: the schema read and classified, the contract confirmed, registered in Orchestra, run in full and then incrementally |
+| Artio DR | The lake replicated to a second catalog (and, if asked for, to a Kerberized Hadoop and Hive) |
+| Evidence | Screenshots and records of what ran, kept under `evidence/` |
+
+At the end it prints a summary of every step and leaves the consoles up:
+authoring (5173), Orchestra (5174), the ETL editor (5175), Grafana (3000)
+and lineage (3001), each on `localhost` unless that port was taken.
+
+### The quickest run
+
+One database, one onboarding set, one business day, a smaller bank:
+
+    ./run-all.sh --sources postgres --sets bank --days 1 --customers 10000
+
+It still runs every part: the estate, a business day through Orchestra with
+the data protected in the extract, one database onboarded through the
+console, DR and the evidence. On a Mac it took about 14 minutes from an
+empty Docker cache, most of it downloading the estate's images (about 8.5 GB
+unpacked).
+
+### Choosing what runs
+
+| Option | What it changes |
+|---|---|
+| `--sources postgres,mysql,...` | The databases the sets onboard: `sqlite postgres mysql mariadb oracle sqlserver db2 sybase hana mongodb`, `all` (the default) or `none`. Each database's image is downloaded only if it is chosen. The bank's core profile lives in Oracle when Oracle is chosen, in Postgres otherwise |
+| `--sets bank` | The onboarding sets: `ehr`, `bank` (the default is both) or `none`. The bank set is the quicker |
+| `--days 1` | Business days (default 2). Day 1 is the first load; day 2 adds a day of changes, loaded incrementally |
+| `--customers 10000` | The bank's size (default 100,000) |
+| `--accept-db2-licence` | Adds Db2, with IBM's driver, whose licence this accepts. Without it Db2 is left out |
+| `--with-hadoop-dr` | Adds DR's Kerberized Hadoop and Hive leg |
+| `--stop-after` | Stops the estate at the end instead of leaving the consoles up |
+
+How long it takes, measured from an empty Docker cache (most of a first run
+is downloading images; a second run reuses them):
+
+| Run | Mac (Apple silicon) | Linux or Windows (WSL 2), x86-64 |
+|---|---|---|
+| `--sources postgres --sets bank --days 1 --customers 10000` | about 14 minutes | not yet measured |
+| `--sources postgres,mysql,mongodb` | about 36 minutes | not yet measured |
+| Every source (Mac: 8 kinds; x86-64: all 10, with Db2) | about 2.5 hours | about 4 to 4.5 hours |
+
+SAP HANA express runs only on an x86-64 Linux host (including WSL 2), so on
+a Mac it is left out.
+
+### Where to run it
+
+**In Docker (the easiest).** The only thing the machine needs is Docker.
+From the unpacked full-source download (or a clone):
+
+    docker build -f artio-ingest/deploy/platform-demo/docker/Dockerfile -t artio-demo .
+    docker run --privileged --name artio-demo -v artio-demo-docker:/var/lib/docker \
+      -p 127.0.0.1:5173:5173 -p 127.0.0.1:5174:5174 -p 127.0.0.1:5175:5175 \
+      -p 127.0.0.1:3000:3000 -p 127.0.0.1:3001:3001 \
+      artio-demo --sources postgres --sets bank --days 1 --customers 10000
+
+The options after `artio-demo` are `run-all.sh`'s. The details, including
+why it needs `--privileged`, are in
+`artio-ingest/deploy/platform-demo/docker/README.md`.
+
+**On the machine itself.** On a Mac (Colima or Docker Desktop), on Linux,
+or on Windows inside WSL 2, with Go, Node, Python and Docker installed:
+
     cd artio-ingest/deploy/platform-demo
-    ./setup.sh
+    ./run-all.sh --sources postgres --sets bank --days 1 --customers 10000
 
-then `RUNBOOK.md` in that directory. One sequence exercises every part above:
-three business days through Artio Orchestra; the EHR set in 16 source kinds
-(ten databases, among them SAP HANA through its connector and MongoDB
-through one run as its own program, and six file formats, EBCDIC read a
-second way by mainframeconv); the EHR and bank databases onboarded through
-the UI; and Artio DR replicating the lake to a second catalog and a
-Kerberized Hadoop and Hive.
-
-It runs on Linux and on a Mac (Colima, with Rosetta for the amd64-only
-engines). SAP HANA express needs an x86_64 Linux host; on a Mac every other
-kind runs.
+The prerequisites for each system are in
+`artio-ingest/deploy/platform-demo/GUIDE.md`, section 1, and each step on
+its own is in `RUNBOOK.md` beside it.
 
 ## Add your own source
 
