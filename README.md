@@ -112,21 +112,21 @@ mainframeconv v1.2.0, thriftsasl v1.0.1 and avroguard v0.1.0.
 
 ## The parts
 
-| Path | Repository | What it is | Licence |
-|---|---|---|---|
-| `artio-ingest/` | artio-ingest | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | BSL 1.1 |
-| `artio-etl/` | artio-etl | The Go transform engine, and the PySpark engine that runs the same pipeline document | BSL 1.1 |
-| `artio-orchestra/` | artio-orchestra | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | BSL 1.1 |
-| `artio-custody/` | artio-custody | Card tokenisation vault: random tokens with no mathematical link to the card number | BSL 1.1 |
-| `artio-keyring/` | artio-keyring | A data key per person, and erasure by destroying it | BSL 1.1 |
-| `artio-dr/` | artio-dr | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | BSL 1.1 |
-| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program. v1.2.0 | Apache 2.0 |
-| `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform. v0.2.1 | Apache 2.0 |
-| `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source. v0.4.0 | Apache 2.0 |
-| `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go, read and written | Apache 2.0 |
-| `mainframeconv/` | mainframeconv | Converter from mainframe files to Parquet, Avro, CSV and JSON, and back to mainframe files | Apache 2.0 |
-| `thriftsasl/` | thriftsasl | Thrift SASL transport with Kerberos, used by artio-dr | Apache 2.0 |
-| `avroguard/` | avroguard | Bounds-checks Avro files before decoding (GO-2026-5046/5047/5048), used by artio-dr, artio-custody and artio-ingest | Apache 2.0 |
+| Path | Repository | What it is | Release | Licence |
+|---|---|---|---|---|
+| `artio-ingest/` | [artio-ingest](https://github.com/xogtatech/artio-ingest) | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | [v1.4.0](https://github.com/xogtatech/artio-ingest/releases/tag/v1.4.0) | BSL 1.1 |
+| `artio-etl/` | [artio-etl](https://github.com/xogtatech/artio-etl) | The Go transform engine, and the PySpark engine that runs the same pipeline document | [v1.4.0](https://github.com/xogtatech/artio-etl/releases/tag/v1.4.0) | BSL 1.1 |
+| `artio-orchestra/` | [artio-orchestra](https://github.com/xogtatech/artio-orchestra) | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | [v1.2.0](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.2.0) | BSL 1.1 |
+| `artio-custody/` | [artio-custody](https://github.com/xogtatech/artio-custody) | Card tokenisation vault: random tokens with no mathematical link to the card number | [v1.2.0](https://github.com/xogtatech/artio-custody/releases/tag/v1.2.0) | BSL 1.1 |
+| `artio-keyring/` | [artio-keyring](https://github.com/xogtatech/artio-keyring) | A data key per person, and erasure by destroying it | [v1.3.0](https://github.com/xogtatech/artio-keyring/releases/tag/v1.3.0) | BSL 1.1 |
+| `artio-dr/` | [artio-dr](https://github.com/xogtatech/artio-dr) | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | [v1.2.0](https://github.com/xogtatech/artio-dr/releases/tag/v1.2.0) | BSL 1.1 |
+| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program | [v1.2.0](https://github.com/xogtatech/artio-connect/releases/tag/v1.2.0) | Apache 2.0 |
+| `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform | [v0.2.1](https://github.com/xogtatech/artio-hana/releases/tag/v0.2.1) | Apache 2.0 |
+| `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source | [v0.4.0](https://github.com/xogtatech/artio-connector-mongodb/releases/tag/v0.4.0) | Apache 2.0 |
+| `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go, read and written | [v1.4.0](https://github.com/xogtatech/gomainframe/releases/tag/v1.4.0) | Apache 2.0 |
+| `mainframeconv/` | [mainframeconv](https://github.com/xogtatech/mainframeconv) | Converter from mainframe files to Parquet, Avro, CSV and JSON, and back to mainframe files | [v1.2.0](https://github.com/xogtatech/mainframeconv/releases/tag/v1.2.0) | Apache 2.0 |
+| `thriftsasl/` | [thriftsasl](https://github.com/xogtatech/thriftsasl) | Thrift SASL transport with Kerberos, used by artio-dr | [v1.0.1](https://github.com/xogtatech/thriftsasl/releases/tag/v1.0.1) | Apache 2.0 |
+| `avroguard/` | [avroguard](https://github.com/xogtatech/avroguard) | Bounds-checks Avro files before decoding (GO-2026-5046/5047/5048), used by artio-dr, artio-custody and artio-ingest | [v0.1.0](https://github.com/xogtatech/avroguard/releases/tag/v0.1.0) | Apache 2.0 |
 
 gomainframe sits at `mainframego/`, the folder name the platform's scripts use.
 
