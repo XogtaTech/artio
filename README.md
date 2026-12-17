@@ -204,7 +204,10 @@ a Mac it is left out.
 The image is [`ghcr.io/xogtatech/artio-demo`](https://github.com/xogtatech/artio/pkgs/container/artio-demo),
 for x86-64 and Arm (Apple silicon) alike. Every tag is built and runs this
 demo in CI before it is published. The options after the image name are
-`run-all.sh`'s. The details, including why it needs `--privileged` and how to
+`run-all.sh`'s. `--privileged` is there only to orchestrate Docker in
+Docker; Artio itself needs none of it, and with Colima or any other Docker
+engine through `run-all.sh` (below), or on Kubernetes or your own cluster, no
+container is privileged. The details, including how to
 build the image yourself, are in
 `artio-ingest/deploy/platform-demo/docker/README.md`.
 
