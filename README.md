@@ -15,12 +15,12 @@ inside the extract, on premises, before any file is written.
 
 ## Architecture
 
-<img src="assets/architecture.svg" alt="Sources on premises flow into artio-extract, which swaps card numbers for tokens through Artio Custody and encrypts identities through Artio Keyring, so only tokens and ciphertext cross to the Iceberg lakehouse. artio-etl transforms on one machine, or the same pipeline runs on Spark at scale. Artio Orchestra schedules every job, and each run records lineage, metrics and evidence." width="100%">
+<img src="assets/architecture.svg" alt="Rows stream from sources on premises through artio-extract, which swaps card numbers for tokens through Artio Custody and encrypts identities through Artio Keyring, so only tokens and ciphertext cross to the Iceberg lakehouse. artio-etl transforms on one machine, or the same pipeline runs on Spark at scale. Artio Orchestra schedules every job, and each run records lineage, metrics and evidence." width="100%">
 
 Only the bold blue arrow crosses the on-premises boundary, and it carries
 tokens and ciphertext only. The numbers match the list:
 
-1. **Nothing leaves on premises unprotected.** artio-extract tokenises card numbers and encrypts identities as it reads them, before any file is written. What reaches a cloud, or any lake, is tokens and ciphertext.
+1. **Nothing leaves on premises unprotected.** artio-extract streams rows from the source and protects them in flight: card numbers tokenised and identities encrypted, batch by batch, before anything is written. Nothing is staged in the clear, and if the vault cannot be reached the run stops rather than write a plain value. What reaches a cloud, or any lake, is tokens and ciphertext.
 2. **Most pipelines fit on one machine.** Every Artio engine is a single Go binary with no JVM and no cluster to keep warm. The whole platform demo, every part together, runs on one laptop.
 3. **Spark when you need to scale.** A pipeline is a document, not code tied to one engine. artio-etl runs it on one machine; its PySpark engine runs the same document on Spark, and a differential harness keeps the two in agreement.
 4. **Every pipeline run answers the auditor.** Each run records its lineage (OpenLineage, shown in Marquez), its metrics (Prometheus and Grafana) and its evidence: what it read, what it wrote with a digest of each file, how many rows, its quality verdicts, and which columns were protected.
