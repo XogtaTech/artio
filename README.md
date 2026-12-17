@@ -13,6 +13,22 @@ its cub even inside a fortress: data protected where it already sits behind
 the walls, not only at the edge. Sensitive columns are tokenised or encrypted
 inside the extract, on premises, before any file is written.
 
+## Architecture
+
+<img src="assets/architecture.svg" alt="Rows stream from sources on premises through artio-extract, which swaps card numbers for tokens through Artio Custody and encrypts identities through Artio Keyring, so only tokens and ciphertext cross to the Iceberg lakehouse. artio-etl transforms on one machine, or the same pipeline runs on Spark at scale. Artio Orchestra schedules every job, and each run records lineage, metrics and evidence." width="100%">
+
+Only the bold blue arrow crosses the on-premises boundary, and it carries
+tokens and ciphertext only. The numbers match the list:
+
+1. **Nothing leaves on premises unprotected.** artio-extract streams rows from the source and protects them in flight: card numbers tokenised and identities encrypted, batch by batch, before anything is written. Nothing is staged in the clear, and if the vault cannot be reached the run stops rather than write a plain value. What reaches a cloud, or any lake, is tokens and ciphertext.
+2. **Most pipelines fit on one machine.** Every Artio engine is a single Go binary with no JVM and no cluster to keep warm. The whole platform demo, every part together, runs on one laptop.
+3. **Spark when you need to scale.** A pipeline is a document, not code tied to one engine. artio-etl runs it on one machine; its PySpark engine runs the same document on Spark, and a differential harness keeps the two in agreement.
+4. **Every pipeline run answers the auditor.** Each run records its lineage (OpenLineage, shown in Marquez), its metrics (Prometheus and Grafana) and its evidence: what it read, what it wrote with a digest of each file, how many rows, its quality verdicts, and which columns were protected.
+5. **GDPR erasure by destroying a key.** Each person’s data is encrypted under their own key. `artio-keyring erase` destroys that key, so every copy in every dataset becomes unreadable without rewriting a file, and the erasure is written down as evidence. The platform demo does this on every run: a value that opened a moment before is refused once its customer is erased.
+6. **PCI: card numbers stay in one vault.** Artio Custody keeps card numbers encrypted in its vault and hands out tokens. Systems that hold only tokens, the lake and the ETL among them, stay out of PCI DSS scope.
+7. **Joins work; the tokens cannot be broken.** The same card always gets the same token, so tables still join on it. The token itself is 64 random bits with no mathematical relation to the card number: there is no formula to reverse, only the vault.
+8. **Key rotation, online.** Artio Keyring rotates its master keys online and resumably. Artio Custody re-encrypts its vault under a new card-number key, and rotates the key that finds a card’s token with a dual-write runbook. None of them stops the pipelines: the platform demo rotates both between business days, and the next day runs on the new keys.
+
 ## Start here
 
 | You want to | Go to |
