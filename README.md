@@ -39,8 +39,8 @@ platform demo expects: it runs every part together. Building does not need
 it. Each repository builds on its own, and each command installs from its
 module path, with its sibling modules required by version:
 
-    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@v1.4.0
-    go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.4.0
+    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@v1.4.1
+    go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.4.1
 
 (Go 1.26 or later; `go` fetches the toolchain a module asks for. Use `@main`
 for the newest commit.)
@@ -71,8 +71,8 @@ What is true today, in two words used the same way in every part:
   authoring UI and API (dev-phase), and the AIX builds.
 
 Every part has a tagged release, and this repository pins each submodule to
-it. Platform core (BSL 1.1): artio-ingest v1.4.0, artio-etl v1.4.0,
-artio-orchestra v1.2.0, artio-custody v1.2.0, artio-keyring v1.3.0 and
+it. Platform core (BSL 1.1): artio-ingest v1.5.0, artio-etl v1.4.1,
+artio-orchestra v1.2.1, artio-custody v1.3.0, artio-keyring v1.3.1 and
 artio-dr v1.2.0. Apache-2.0 libraries and connectors: artio-connect v1.2.0,
 artio-hana v0.2.1, artio-connector-mongodb v0.4.0, gomainframe v1.4.0,
 mainframeconv v1.2.0, thriftsasl v1.0.1 and avroguard v0.1.0.
@@ -114,11 +114,11 @@ mainframeconv v1.2.0, thriftsasl v1.0.1 and avroguard v0.1.0.
 
 | Path | Repository | What it is | Release | Licence |
 |---|---|---|---|---|
-| `artio-ingest/` | [artio-ingest](https://github.com/xogtatech/artio-ingest) | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | [v1.4.0](https://github.com/xogtatech/artio-ingest/releases/tag/v1.4.0) | BSL 1.1 |
-| `artio-etl/` | [artio-etl](https://github.com/xogtatech/artio-etl) | The Go transform engine, and the PySpark engine that runs the same pipeline document | [v1.4.0](https://github.com/xogtatech/artio-etl/releases/tag/v1.4.0) | BSL 1.1 |
-| `artio-orchestra/` | [artio-orchestra](https://github.com/xogtatech/artio-orchestra) | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | [v1.2.0](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.2.0) | BSL 1.1 |
-| `artio-custody/` | [artio-custody](https://github.com/xogtatech/artio-custody) | Card tokenisation vault: random tokens with no mathematical link to the card number | [v1.2.0](https://github.com/xogtatech/artio-custody/releases/tag/v1.2.0) | BSL 1.1 |
-| `artio-keyring/` | [artio-keyring](https://github.com/xogtatech/artio-keyring) | A data key per person, and erasure by destroying it | [v1.3.0](https://github.com/xogtatech/artio-keyring/releases/tag/v1.3.0) | BSL 1.1 |
+| `artio-ingest/` | [artio-ingest](https://github.com/xogtatech/artio-ingest) | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | [v1.5.0](https://github.com/xogtatech/artio-ingest/releases/tag/v1.5.0) | BSL 1.1 |
+| `artio-etl/` | [artio-etl](https://github.com/xogtatech/artio-etl) | The Go transform engine, and the PySpark engine that runs the same pipeline document | [v1.4.1](https://github.com/xogtatech/artio-etl/releases/tag/v1.4.1) | BSL 1.1 |
+| `artio-orchestra/` | [artio-orchestra](https://github.com/xogtatech/artio-orchestra) | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | [v1.2.1](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.2.1) | BSL 1.1 |
+| `artio-custody/` | [artio-custody](https://github.com/xogtatech/artio-custody) | Card tokenisation vault: random tokens with no mathematical link to the card number | [v1.3.0](https://github.com/xogtatech/artio-custody/releases/tag/v1.3.0) | BSL 1.1 |
+| `artio-keyring/` | [artio-keyring](https://github.com/xogtatech/artio-keyring) | A data key per person, and erasure by destroying it | [v1.3.1](https://github.com/xogtatech/artio-keyring/releases/tag/v1.3.1) | BSL 1.1 |
 | `artio-dr/` | [artio-dr](https://github.com/xogtatech/artio-dr) | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | [v1.2.0](https://github.com/xogtatech/artio-dr/releases/tag/v1.2.0) | BSL 1.1 |
 | `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program | [v1.2.0](https://github.com/xogtatech/artio-connect/releases/tag/v1.2.0) | Apache 2.0 |
 | `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform | [v0.2.1](https://github.com/xogtatech/artio-hana/releases/tag/v0.2.1) | Apache 2.0 |
