@@ -43,7 +43,10 @@ module path, with its sibling modules required by version:
     go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.4.1
 
 (Go 1.26 or later; `go` fetches the toolchain a module asks for. Use `@main`
-for the newest commit.)
+for the newest commit.) A command's module has a version of its own, which
+moves only when that module changes: artio-ingest v1.5.0 ships
+artio-extract v1.4.1, and its CHANGELOG lists the module versions in each
+release.
 
 Already cloned without them:
 
