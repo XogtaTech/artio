@@ -1,17 +1,28 @@
 # Artio
 
-The Artio data platform from Xogta Technologies: regulated records from any
-source to every cloud's lakehouse, protected before they touch a disk. This
+The Artio data platform from Xogta Technologies: regulated records from
+mainframes, databases, files and streams to the lakehouse on AWS, Google
+Cloud or Azure, protected before they touch a disk. This
 repository is the platform's front door. Each part lives in its own
 repository, linked here as a git submodule at the commit this level was last
 tested with.
 
-<img src="assets/artio-mark-512.png" alt="The Artio mark: a bear protecting its cub even inside a fortress" width="96" align="right">
+**Who it is for.** Banks, insurers, healthcare and any organisation that
+has to prove what happened to regulated data on its way to a lakehouse, and
+runs the platform itself, on premises or in its own cloud accounts.
 
-Artio is named for the Celtic bear goddess. The mark is a bear protecting
-its cub even inside a fortress: data protected where it already sits behind
-the walls, not only at the edge. Sensitive columns are tokenised or encrypted
-inside the extract, on premises, before any file is written.
+**Try it.** The whole platform runs on one machine with only Docker, in about
+15 minutes:
+
+    docker run --privileged --name artio-demo -v artio-demo-docker:/var/lib/docker \
+      -p 127.0.0.1:5173:5173 -p 127.0.0.1:5174:5174 -p 127.0.0.1:5175:5175 \
+      -p 127.0.0.1:3000:3000 -p 127.0.0.1:3001:3001 \
+      ghcr.io/xogtatech/artio-demo --sources postgres --sets bank --days 1 --customers 10000
+
+**Pilot it on your data.** One of your feeds, into your cloud, protected,
+lineage-recorded and checked by the qualification exercise, with its evidence
+report at the end. Pilots, commercial licences and questions:
+**contact@xogtatech.com**.
 
 ## Architecture
 
@@ -28,6 +39,24 @@ tokens and ciphertext only. The numbers match the list:
 6. **PCI: card numbers stay in one vault.** Artio Custody keeps card numbers encrypted in its vault and hands out tokens. Systems that hold only tokens, the lake and the ETL among them, stay out of PCI DSS scope.
 7. **Joins work; the tokens cannot be broken.** The same card always gets the same token, so tables still join on it. The token itself is 64 random bits with no mathematical relation to the card number: there is no formula to reverse, only the vault.
 8. **Key rotation, online.** Artio Keyring rotates its master keys online and resumably. Artio Custody re-encrypts its vault under a new card-number key, and rotates the key that finds a card’s token with a dual-write runbook. None of them stops the pipelines: the platform demo rotates both between business days, and the next day runs on the new keys.
+
+## Why not the usual stack
+
+Today the same outcome takes four products: an ingestion or replication tool
+to move the data, a tokenization vault called row by row from every
+pipeline, a CDC product for the changes, and home-built scripts to replicate
+the lake between clouds. Each is good at its own job; the cost is in the
+seams. Every seam is an integration project, a security review and a place
+where the audit trail breaks, and the clear data usually lands somewhere
+before it is protected. Artio is one platform: one contract per pipeline,
+protection inside the extract so nothing is ever staged in the clear, and one
+signed record of every run from source to replicated table.
+
+<img src="assets/artio-mark-512.png" alt="The Artio mark: a bear protecting its cub even inside a fortress" width="96" align="right">
+
+Artio is named for the Celtic bear goddess. The mark is a bear protecting
+its cub even inside a fortress: data protected where it already sits behind
+the walls, not only at the edge.
 
 ## Start here
 
@@ -76,16 +105,21 @@ To move every part to its newest `main`:
 
 What is true today, in two words used the same way in every part:
 
-- **Live-tested** (run end to end against real servers, files and clouds in
-  a recorded run whose evidence is committed): ingestion from mainframe files
-  and 16 source kinds, the five protection modes against a real Custody and
-  Keyring, Iceberg commits through Glue, BigLake, Unity Catalog, Polaris and
-  REST catalogs, Delta appends into Unity Catalog, Snowflake reading the
-  tables Artio wrote, the transform engines on EKS, GKE and AKS, scheduling
-  through Artio Orchestra across a laptop and all three, Iceberg replication
-  between clouds, continuous and in both directions (Unity Catalog and Polaris
-  included), and the estate on leased servers: installed by the multi-host
-  installer, and measured at up to 3.75 million protected rows a second.
+- **Live-tested**: run end to end against real servers, files and clouds, in
+  a recorded run whose evidence is committed.
+  - Scheduling through Artio Orchestra across a laptop, AWS, Google Cloud
+    and Azure.
+  - Ingestion from mainframe files and 16 source kinds, with the five
+    protection modes against a real Custody and Keyring.
+  - Iceberg commits through Glue, BigLake, Unity Catalog, Polaris and REST
+    catalogs; Delta appends into Unity Catalog; Snowflake reading the tables
+    Artio wrote.
+  - The transform engines on EKS, GKE and AKS.
+  - Iceberg replication between clouds, continuous and in both directions,
+    Unity Catalog and Polaris included.
+  - The estate on leased servers: installed by the multi-host installer, and
+    measured at up to 3.75 million protected rows a second.
+
   The records are in each part's README, in
   `artio-ingest/deploy/platform-demo/` and in
   `artio-ingest/docs/measurements/estate-2026/`.
