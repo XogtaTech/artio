@@ -80,14 +80,19 @@ What is true today, in two words used the same way in every part:
   a recorded run whose evidence is committed): ingestion from mainframe files
   and 16 source kinds, the five protection modes against a real Custody and
   Keyring, Iceberg commits through Glue, BigLake, Unity Catalog, Polaris and
-  REST catalogs, the transform engines, scheduling through Artio Orchestra
-  across a laptop, EKS, GKE and AKS, and Iceberg replication between clouds.
-  The records are in each part's README and in
-  `artio-ingest/deploy/platform-demo/`.
+  REST catalogs, Delta appends into Unity Catalog, Snowflake reading the
+  tables Artio wrote, the transform engines on EKS, GKE and AKS, scheduling
+  through Artio Orchestra across a laptop and all three, Iceberg replication
+  between clouds, continuous and in both directions (Unity Catalog and Polaris
+  included), and the estate on leased servers: installed by the multi-host
+  installer, and measured at up to 3.75 million protected rows a second.
+  The records are in each part's README, in
+  `artio-ingest/deploy/platform-demo/` and in
+  `artio-ingest/docs/measurements/estate-2026/`.
 - **Early access** (code complete and tested, no recorded live run): the
   managed-cloud runners in artio-orchestra, Snowflake and on-premises
-  replication pairs in artio-dr, the multi-host estate installer, the
-  authoring UI and API (dev-phase), and the AIX builds.
+  replication pairs in artio-dr, Snowflake and Databricks change capture in
+  artio-etl, the authoring UI and API (dev-phase), and the AIX builds.
 
 Every part has a tagged release, and this repository pins each submodule to
 it. Platform core (BSL 1.1): artio-ingest v1.5.0, artio-etl v1.4.1,
