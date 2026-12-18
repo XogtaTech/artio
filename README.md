@@ -21,7 +21,8 @@ runs the platform itself, on premises or in its own cloud accounts.
 
 **Pilot it on your data.** One of your feeds, into your cloud, protected,
 lineage-recorded and checked by the qualification exercise, with its evidence
-report at the end. Pilots, commercial licences and questions:
+report at the end. A paid pilot at a fixed fee, credited against the first
+year's licence. Pilots, commercial licences and questions:
 **contact@xogtatech.com**.
 
 ## Architecture
