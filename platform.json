@@ -27,9 +27,9 @@
     {
       "path": "artio-dr",
       "repository": "artio-dr",
-      "tag": "v1.2.2",
-      "version": "1.2.2",
-      "commit": "858131098830df96382cca446e5a4689689e9bbf"
+      "tag": "v1.3.0",
+      "version": "1.3.0",
+      "commit": "61f76e13b6af99803939d126b8d1153bd54dc3e6"
     },
     {
       "path": "artio-etl",

@@ -14,10 +14,13 @@
 #             own part's full version and checked for it; the source role with
 #             the Db2 extractor (IBM's CLI driver is fetched to link against
 #             and never put in an archive)
+#   dr        Artio DR's daemon JAR (artio-dr-core's shaded jar) from the pinned
+#             artio-dr, its Maven version set here to the full version (no POM
+#             change is committed), as artio-dr-<full version>.jar and .sha256
 #   images    Artio Orchestra's released images, promoted (not rebuilt) to the
 #             full version with OCI annotations naming the platform: shown here,
 #             pushed by publish
-#   publish   a tag only: the release's estate archives, platform.json and the
+#   publish   a tag only: the release's estate archives, the DR JAR, platform.json and the
 #             component matrix, and the promoted images. The only job that
 #             writes.
 #
@@ -62,6 +65,7 @@ jobs:
       stamps: ${{ steps.plan.outputs.stamps }}
       orchestra: ${{ steps.plan.outputs.orchestra }}
       orchestra_full: ${{ steps.plan.outputs.orchestra_full }}
+      dr_full: ${{ steps.plan.outputs.dr_full }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -108,6 +112,7 @@ jobs:
             echo "stamps=$(python3 scripts/platform.py components --format stamps)"
             echo "orchestra=$(python3 scripts/platform.py components --format json | python3 -c 'import json,sys; print(next(c["version"] for c in json.load(sys.stdin)["components"] if c["path"]=="artio-orchestra"))')"
             echo "orchestra_full=$(python3 scripts/platform.py components --format json | python3 -c 'import json,sys; print(next(c["full"] for c in json.load(sys.stdin)["components"] if c["path"]=="artio-orchestra"))')"
+            echo "dr_full=$(python3 scripts/platform.py components --format json | python3 -c 'import json,sys; print(next(c["full"] for c in json.load(sys.stdin)["components"] if c["path"]=="artio-dr"))')"
           } | tee -a "$GITHUB_OUTPUT"
 
       - name: Every pin is its part's release tag
@@ -230,6 +235,50 @@ jobs:
           path: ${{ runner.temp }}/dist-estate/${{ needs.plan.outputs.platform }}/*
           if-no-files-found: error
 
+  dr:
+    needs: plan
+    if: needs.plan.outputs.release == 'true' && needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+
+      - name: Check out the pinned artio-dr
+        run: git submodule update --init --depth 1 artio-dr
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # The version is set on this runner's copy only: the POMs in artio-dr
+      # keep their own, and the JAR carries the platform's.
+      - name: Build the daemon JAR
+        working-directory: artio-dr
+        env:
+          DR_FULL: ${{ needs.plan.outputs.dr_full }}
+        run: |
+          set -eu
+          mvn -B -ntp org.codehaus.mojo:versions-maven-plugin:2.18.0:set \
+            -DnewVersion="$DR_FULL" -DgenerateBackupPoms=false -DprocessAllModules=true
+          mvn -B -ntp -DskipTests package -pl artio-dr-core -am
+          mkdir -p "$RUNNER_TEMP/dist-dr"
+          jar="$RUNNER_TEMP/dist-dr/artio-dr-$DR_FULL.jar"
+          cp "artio-dr-core/target/artio-dr-core-$DR_FULL-all.jar" "$jar"
+          (cd "$RUNNER_TEMP/dist-dr" && sha256sum "$(basename "$jar")" > "$(basename "$jar").sha256")
+          stamped=$(unzip -p "$jar" META-INF/maven/com.xogtatech.artio/artio-dr-core/pom.properties | sed -n 's/^version=//p')
+          echo "artio-dr-$DR_FULL.jar: pom.properties version $stamped" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$stamped" = "$DR_FULL" ] || { echo "::error::the JAR says $stamped, not $DR_FULL"; exit 1; }
+          cat "$jar.sha256" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dr
+          path: ${{ runner.temp }}/dist-dr/*
+          if-no-files-found: error
+
   images:
     needs: plan
     if: needs.plan.outputs.release == 'true' && needs.plan.outputs.build == 'true'
@@ -263,7 +312,7 @@ jobs:
           path: plan/*
 
   publish:
-    needs: [plan, estate, images]
+    needs: [plan, estate, dr, images]
     if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     permissions:
@@ -291,7 +340,7 @@ jobs:
           gh release edit "$TAG" --title "Artio $TAG" --notes-file dist/platform-manifest/COMPONENTS.md
           # The estate's checksums beside the source bundle's SHA256SUMS.
           mv dist/estate/SHA256SUMS dist/estate/estate-SHA256SUMS
-          gh release upload "$TAG" dist/estate/* dist/platform-manifest/platform.json dist/platform-manifest/COMPONENTS.md --clobber
+          gh release upload "$TAG" dist/estate/* dist/dr/* dist/platform-manifest/platform.json dist/platform-manifest/COMPONENTS.md --clobber
 
       # Needs write access to artio-orchestra's two packages for this
       # repository (each package's settings, Manage Actions access).
