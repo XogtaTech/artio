@@ -112,7 +112,7 @@ To move every part to its newest `main`:
 | `artio-connect/` | [v1.3.0](https://github.com/xogtatech/artio-connect/releases/tag/v1.3.0) | `1.3.0.1.0.0.0-1` |
 | `artio-connector-mongodb/` | [v0.4.0](https://github.com/xogtatech/artio-connector-mongodb/releases/tag/v0.4.0) | `0.4.0.1.0.0.0-1` |
 | `artio-custody/` | [v1.3.0](https://github.com/xogtatech/artio-custody/releases/tag/v1.3.0) | `1.3.0.1.0.0.0-1` |
-| `artio-dr/` | [v1.2.2](https://github.com/xogtatech/artio-dr/releases/tag/v1.2.2) | `1.2.2.1.0.0.0-1` |
+| `artio-dr/` | [v1.3.0](https://github.com/xogtatech/artio-dr/releases/tag/v1.3.0) | `1.3.0.1.0.0.0-1` |
 | `artio-etl/` | [v1.4.3](https://github.com/xogtatech/artio-etl/releases/tag/v1.4.3) | `1.4.3.1.0.0.0-1` |
 | `artio-hana/` | [v0.2.1](https://github.com/xogtatech/artio-hana/releases/tag/v0.2.1) | `0.2.1.1.0.0.0-1` |
 | `artio-ingest/` | [v1.6.0](https://github.com/xogtatech/artio-ingest/releases/tag/v1.6.0) | `1.6.0.1.0.0.0-1` |
