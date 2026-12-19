@@ -109,15 +109,15 @@ To move every part to its newest `main`:
 
 | Part | Release | Version in this platform |
 |---|---|---|
-| `artio-connect/` | [v1.2.0](https://github.com/xogtatech/artio-connect/releases/tag/v1.2.0) | `1.2.0.1.0.0.0-1` |
+| `artio-connect/` | [v1.3.0](https://github.com/xogtatech/artio-connect/releases/tag/v1.3.0) | `1.3.0.1.0.0.0-1` |
 | `artio-connector-mongodb/` | [v0.4.0](https://github.com/xogtatech/artio-connector-mongodb/releases/tag/v0.4.0) | `0.4.0.1.0.0.0-1` |
 | `artio-custody/` | [v1.3.0](https://github.com/xogtatech/artio-custody/releases/tag/v1.3.0) | `1.3.0.1.0.0.0-1` |
-| `artio-dr/` | [v1.2.1](https://github.com/xogtatech/artio-dr/releases/tag/v1.2.1) | `1.2.1.1.0.0.0-1` |
-| `artio-etl/` | [v1.4.2](https://github.com/xogtatech/artio-etl/releases/tag/v1.4.2) | `1.4.2.1.0.0.0-1` |
+| `artio-dr/` | [v1.2.2](https://github.com/xogtatech/artio-dr/releases/tag/v1.2.2) | `1.2.2.1.0.0.0-1` |
+| `artio-etl/` | [v1.4.3](https://github.com/xogtatech/artio-etl/releases/tag/v1.4.3) | `1.4.3.1.0.0.0-1` |
 | `artio-hana/` | [v0.2.1](https://github.com/xogtatech/artio-hana/releases/tag/v0.2.1) | `0.2.1.1.0.0.0-1` |
-| `artio-ingest/` | [v1.5.3](https://github.com/xogtatech/artio-ingest/releases/tag/v1.5.3) | `1.5.3.1.0.0.0-1` |
+| `artio-ingest/` | [v1.6.0](https://github.com/xogtatech/artio-ingest/releases/tag/v1.6.0) | `1.6.0.1.0.0.0-1` |
 | `artio-keyring/` | [v1.3.1](https://github.com/xogtatech/artio-keyring/releases/tag/v1.3.1) | `1.3.1.1.0.0.0-1` |
-| `artio-orchestra/` | [v1.2.2](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.2.2) | `1.2.2.1.0.0.0-1` |
+| `artio-orchestra/` | [v1.3.0](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.3.0) | `1.3.0.1.0.0.0-1` |
 | `avroguard/` | [v0.1.0](https://github.com/xogtatech/avroguard/releases/tag/v0.1.0) | `0.1.0.1.0.0.0-1` |
 | `mainframeconv/` | [v1.2.1](https://github.com/xogtatech/mainframeconv/releases/tag/v1.2.1) | `1.2.1.1.0.0.0-1` |
 | `mainframego/` | [v1.4.0](https://github.com/xogtatech/gomainframe/releases/tag/v1.4.0) | `1.4.0.1.0.0.0-1` |
