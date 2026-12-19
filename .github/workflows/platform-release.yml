@@ -1,0 +1,312 @@
+# Builds an Artio platform drop and, on a platform tag, publishes it.
+#
+# One number for the platform: platform.json names the platform version, its
+# service pack and the build, and every part's release; every artifact of the
+# drop carries <part's version>.<platform>.<service pack>-<build>, such as
+# 1.6.0.1.0.0.0-1 for artio-ingest 1.6.0 in Artio 1.0.0 GA, build 1. The tag is
+# v<platform> for GA and v<platform>.<service pack> after it (v1.0.0,
+# v1.0.0.100, v1.0.0.101), and must be the one platform.json names.
+#
+#   plan      every pin is exactly its part's release tag (scripts/platform.py
+#             check) and the full versions the drop is stamped with
+#   estate    the estate archives, built by the pinned artio-ingest's
+#             release/estate/package-estate.sh, each binary stamped with its
+#             own part's full version and checked for it; the source role with
+#             the Db2 extractor (IBM's CLI driver is fetched to link against
+#             and never put in an archive)
+#   images    Artio Orchestra's released images, promoted (not rebuilt) to the
+#             full version with OCI annotations naming the platform: shown here,
+#             pushed by publish
+#   publish   a tag only: the release's estate archives, platform.json and the
+#             component matrix, and the promoted images. The only job that
+#             writes.
+#
+# A dry run (a manual run with dry_run, or a pull request that changes this
+# machinery) does everything but publish. A pull request that changes anything
+# else only checks the manifest against the pins. A tag pushed on a commit
+# without platform.json (the old date tags) builds nothing here.
+#
+# The source bundle and the demo image are published by source-bundle.yml and
+# demo-image.yml on the same tag.
+
+name: platform-release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and stamp everything, publish nothing (off only on a platform tag, to publish it again)'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      build: ${{ steps.plan.outputs.build }}
+      publish: ${{ steps.plan.outputs.publish }}
+      tag: ${{ steps.plan.outputs.tag }}
+      platform: ${{ steps.plan.outputs.platform }}
+      stamps: ${{ steps.plan.outputs.stamps }}
+      orchestra: ${{ steps.plan.outputs.orchestra }}
+      orchestra_full: ${{ steps.plan.outputs.orchestra_full }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: What this run is
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -eu
+          if [ ! -f platform.json ]; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "No platform.json at this commit: not a platform release, nothing to build." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tag=$(python3 scripts/platform.py tag)
+          publish=false
+          build=true
+          case "$EVENT" in
+            push) publish=true ;;
+            workflow_dispatch) [ "$DRY_RUN" = true ] || publish=true ;;
+            pull_request)
+              # Build the drop only when the release machinery changes; any
+              # other pull request is held to the manifest check alone.
+              if ! git diff --name-only "$BASE_SHA" HEAD -- platform.json scripts/platform.py .github/workflows/platform-release.yml | grep -q .; then
+                build=false
+              fi ;;
+          esac
+          if [ "$publish" = true ]; then
+            if [ "$GITHUB_REF_TYPE" != tag ] || [ "$GITHUB_REF_NAME" != "$tag" ]; then
+              echo "::error::publishing needs the platform tag platform.json names ($tag); this run is on ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME}"
+              exit 1
+            fi
+          fi
+          {
+            echo "release=true"
+            echo "build=$build"
+            echo "publish=$publish"
+            echo "tag=$tag"
+            echo "platform=$(python3 scripts/platform.py string)"
+            echo "stamps=$(python3 scripts/platform.py components --format stamps)"
+            echo "orchestra=$(python3 scripts/platform.py components --format json | python3 -c 'import json,sys; print(next(c["version"] for c in json.load(sys.stdin)["components"] if c["path"]=="artio-orchestra"))')"
+            echo "orchestra_full=$(python3 scripts/platform.py components --format json | python3 -c 'import json,sys; print(next(c["full"] for c in json.load(sys.stdin)["components"] if c["path"]=="artio-orchestra"))')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+      - name: Every pin is its part's release tag
+        if: steps.plan.outputs.release == 'true'
+        run: python3 scripts/platform.py check
+
+      - name: The component matrix
+        if: steps.plan.outputs.release == 'true'
+        run: |
+          set -eu
+          mkdir -p dist
+          python3 scripts/platform.py components --format notes > dist/COMPONENTS.md
+          cp platform.json dist/platform.json
+          cat dist/COMPONENTS.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.plan.outputs.release == 'true'
+        with:
+          name: platform-manifest
+          path: dist/*
+          if-no-files-found: error
+
+  estate:
+    needs: plan
+    if: needs.plan.outputs.release == 'true' && needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+
+      # The parts the estate is built from, side by side as package-estate.sh
+      # expects, each at its pinned commit.
+      - name: Check out the pinned parts
+        run: git submodule update --init --depth 1 artio-ingest artio-keyring artio-custody artio-etl mainframego artio-orchestra
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.x"
+          cache: false
+
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.2.3
+
+      - name: Build the estate archives
+        env:
+          XOGTA_VERSION: ${{ needs.plan.outputs.platform }}
+          XOGTA_COMPONENT_VERSIONS: ${{ needs.plan.outputs.stamps }}
+          ARTIO_WITH_DB2: '1'
+        run: |
+          set -eu
+          # The orchestra role vendors the master chart's Airflow dependency.
+          helm repo add apache-airflow https://airflow.apache.org --force-update >/dev/null
+          sh artio-ingest/release/estate/package-estate.sh "$RUNNER_TEMP/dist-estate"
+
+      # Each binary must carry its own part's full version. An artio-ingest
+      # release from before per-part stamps stamps them all with the platform
+      # string, and a part with no version symbol carries none: a dry run says
+      # so, a release fails.
+      - name: Check every binary's stamp
+        env:
+          PLATFORM: ${{ needs.plan.outputs.platform }}
+          STAMPS: ${{ needs.plan.outputs.stamps }}
+          ORCHESTRA_FULL: ${{ needs.plan.outputs.orchestra_full }}
+          PUBLISH: ${{ needs.plan.outputs.publish }}
+        run: |
+          set -eu
+          full_of() { for p in $STAMPS; do [ "${p%%=*}" = "$1" ] && { echo "${p#*=}"; return; }; done; echo "$PLATFORM"; }
+          per_part=yes
+          grep -q XOGTA_COMPONENT_VERSIONS artio-ingest/release/estate/package-estate.sh || per_part=no
+          x=$(mktemp -d); bad=0
+          for a in "$RUNNER_TEMP/dist-estate/$PLATFORM"/*.tar.gz; do tar -xzf "$a" -C "$x"; done
+          {
+            echo "### Estate $PLATFORM"
+            echo
+            echo "| Archive | Binary | Part | Expected | Found |"
+            echo "|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for b in "$x"/*/bin/*; do
+            tool=$(basename "$b"); archive=$(basename "$(dirname "$(dirname "$b")")")
+            case $tool in
+              xogta-gen) continue ;;
+              artio-keyring|artio-keyringd) part=artio-keyring ;;
+              tok-*) part=artio-custody ;;
+              artio-etl) part=artio-etl ;;
+              *) part=artio-ingest ;;
+            esac
+            want=$(full_of "$part")
+            [ "$per_part" = yes ] || want=$PLATFORM
+            if grep -q -a -F "$want" "$b"; then found=yes; else found=no; bad=$((bad + 1)); fi
+            echo "| $archive | $tool | $part | \`$want\` | $found |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          tagfile=$(ls "$x"/xogta-orchestra-*/role/orchestra-image-tag)
+          app=$(sed -n 's/^appVersion: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$(dirname "$tagfile")/charts/master/Chart.yaml")
+          echo "orchestra role: image tag $(cat "$tagfile"), master chart appVersion $app" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$per_part" = yes ] && { [ "$(cat "$tagfile")" != "$ORCHESTRA_FULL" ] || [ "$app" != "$ORCHESTRA_FULL" ]; }; then bad=$((bad + 1)); fi
+          # The version line as an operator sees it, from the binaries this
+          # runner can run.
+          for b in "$x"/xogta-source-*/bin/artio-extract "$x"/xogta-source-*/bin/artio-etl "$x"/xogta-keyring-*/bin/artio-keyringd "$x"/xogta-custody-*/bin/tok-vaultsvc; do
+            printf '%s: %s\n' "$(basename "$b")" "$("$b" -version 2>&1 | head -1)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          if [ "$per_part" = no ]; then
+            echo "::warning::the pinned artio-ingest's package-estate.sh predates per-part stamps: every binary carries the platform string $PLATFORM"
+          fi
+          if [ "$bad" -gt 0 ] || [ "$per_part" = no ]; then
+            if [ "$PUBLISH" = true ]; then
+              echo "::error::$bad binaries or charts lack their part's full version; pin releases that stamp it"; exit 1
+            fi
+            echo "::warning::$bad binaries or charts lack their part's full version (a release would stop here)"
+          fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: estate
+          path: ${{ runner.temp }}/dist-estate/${{ needs.plan.outputs.platform }}/*
+          if-no-files-found: error
+
+  images:
+    needs: plan
+    if: needs.plan.outputs.release == 'true' && needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: The promotion each image gets
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          PLATFORM: ${{ needs.plan.outputs.platform }}
+          FROM: ${{ needs.plan.outputs.orchestra }}
+          TO: ${{ needs.plan.outputs.orchestra_full }}
+        run: |
+          set -eu
+          mkdir -p plan
+          for name in artio-orchestra-master artio-orchestra-agent; do
+            src="ghcr.io/xogtatech/$name:$FROM"
+            # The release the pin names built and signed this image; a
+            # platform release only names it again.
+            docker buildx imagetools inspect "$src" >/dev/null ||
+              { echo "::error::$src does not exist: artio-orchestra's release workflow publishes it"; exit 1; }
+            docker buildx imagetools create --dry-run \
+              --annotation "index:org.opencontainers.image.version=$TO" \
+              --annotation "index:io.xogtatech.artio.platform=$PLATFORM" \
+              --annotation "index:io.xogtatech.artio.platform.tag=$TAG" \
+              -t "ghcr.io/xogtatech/$name:$TO" "$src" > "plan/$name.json"
+            echo "$src -> ghcr.io/xogtatech/$name:$TO" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: image-promotions
+          path: plan/*
+
+  publish:
+    needs: [plan, estate, images]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: dist
+
+      - name: Attach the drop to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -eu
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --title "Artio $TAG" --notes-file dist/platform-manifest/COMPONENTS.md ||
+            gh release view "$TAG" >/dev/null
+          gh release edit "$TAG" --title "Artio $TAG" --notes-file dist/platform-manifest/COMPONENTS.md
+          # The estate's checksums beside the source bundle's SHA256SUMS.
+          mv dist/estate/SHA256SUMS dist/estate/estate-SHA256SUMS
+          gh release upload "$TAG" dist/estate/* dist/platform-manifest/platform.json dist/platform-manifest/COMPONENTS.md --clobber
+
+      # Needs write access to artio-orchestra's two packages for this
+      # repository (each package's settings, Manage Actions access).
+      - name: Promote Artio Orchestra's images
+        env:
+          TAG: ${{ needs.plan.outputs.tag }}
+          PLATFORM: ${{ needs.plan.outputs.platform }}
+          FROM: ${{ needs.plan.outputs.orchestra }}
+          TO: ${{ needs.plan.outputs.orchestra_full }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for name in artio-orchestra-master artio-orchestra-agent; do
+            docker buildx imagetools create \
+              --annotation "index:org.opencontainers.image.version=$TO" \
+              --annotation "index:io.xogtatech.artio.platform=$PLATFORM" \
+              --annotation "index:io.xogtatech.artio.platform.tag=$TAG" \
+              -t "ghcr.io/xogtatech/$name:$TO" "ghcr.io/xogtatech/$name:$FROM"
+            echo "promoted ghcr.io/xogtatech/$name:$FROM to $TO" >> "$GITHUB_STEP_SUMMARY"
+          done

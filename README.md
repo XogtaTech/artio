@@ -102,6 +102,46 @@ To move every part to its newest `main`:
 
     git submodule update --remote
 
+## Releases
+
+<!-- platform-release:begin (scripts/platform.py readme) -->
+**Artio 1.0.0**, build 1: tag `v1.0.0`, platform `1.0.0.0-1`.
+
+| Part | Release | Version in this platform |
+|---|---|---|
+| `artio-connect/` | [v1.2.0](https://github.com/xogtatech/artio-connect/releases/tag/v1.2.0) | `1.2.0.1.0.0.0-1` |
+| `artio-connector-mongodb/` | [v0.4.0](https://github.com/xogtatech/artio-connector-mongodb/releases/tag/v0.4.0) | `0.4.0.1.0.0.0-1` |
+| `artio-custody/` | [v1.3.0](https://github.com/xogtatech/artio-custody/releases/tag/v1.3.0) | `1.3.0.1.0.0.0-1` |
+| `artio-dr/` | [v1.2.1](https://github.com/xogtatech/artio-dr/releases/tag/v1.2.1) | `1.2.1.1.0.0.0-1` |
+| `artio-etl/` | [v1.4.2](https://github.com/xogtatech/artio-etl/releases/tag/v1.4.2) | `1.4.2.1.0.0.0-1` |
+| `artio-hana/` | [v0.2.1](https://github.com/xogtatech/artio-hana/releases/tag/v0.2.1) | `0.2.1.1.0.0.0-1` |
+| `artio-ingest/` | [v1.5.3](https://github.com/xogtatech/artio-ingest/releases/tag/v1.5.3) | `1.5.3.1.0.0.0-1` |
+| `artio-keyring/` | [v1.3.1](https://github.com/xogtatech/artio-keyring/releases/tag/v1.3.1) | `1.3.1.1.0.0.0-1` |
+| `artio-orchestra/` | [v1.2.2](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.2.2) | `1.2.2.1.0.0.0-1` |
+| `avroguard/` | [v0.1.0](https://github.com/xogtatech/avroguard/releases/tag/v0.1.0) | `0.1.0.1.0.0.0-1` |
+| `mainframeconv/` | [v1.2.1](https://github.com/xogtatech/mainframeconv/releases/tag/v1.2.1) | `1.2.1.1.0.0.0-1` |
+| `mainframego/` | [v1.4.0](https://github.com/xogtatech/gomainframe/releases/tag/v1.4.0) | `1.4.0.1.0.0.0-1` |
+| `thriftsasl/` | [v1.0.1](https://github.com/xogtatech/thriftsasl/releases/tag/v1.0.1) | `1.0.1.1.0.0.0-1` |
+<!-- platform-release:end -->
+
+Artio is released as one platform with one number, the way Cloudera Runtime
+is: hadoop-common `3.1.1.7.3.1.700-158` is Hadoop 3.1.1 in Runtime 7.3.1,
+service pack 700, build 158.
+
+- The platform tag on this repository is `v1.0.0` for GA, `v1.0.0.100` for
+  its first service pack and `v1.0.0.101` for that service pack's first
+  cumulative hotfix.
+- Every artifact of one drop carries `<part's version>.<platform>.<service
+  pack>-<build>`: its `-version` output, image tags and OCI annotations, Helm
+  `appVersion`, the estate archives and the DR JAR. Go module tags and the
+  Python and npm packages keep each part's own semver.
+- The build number is one counter for the platform, committed in
+  `platform.json` with every part's release. `scripts/platform.py prepare
+  --platform 1.0.0 --sp 0` takes the next number and commits the manifest for
+  a pull request; `scripts/platform.py check` proves each pin is its part's
+  release tag. A tag then builds and publishes the drop
+  (`.github/workflows/platform-release.yml`).
+
 ## Status
 
 What is true today, in two words used the same way in every part:

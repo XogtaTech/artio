@@ -1,0 +1,98 @@
+{
+  "platform": "1.0.0",
+  "service_pack": 0,
+  "build": 1,
+  "components": [
+    {
+      "path": "artio-connect",
+      "repository": "artio-connect",
+      "tag": "v1.2.0",
+      "version": "1.2.0",
+      "commit": "cacc779744b9046481d5050c6505064bf898f137"
+    },
+    {
+      "path": "artio-connector-mongodb",
+      "repository": "artio-connector-mongodb",
+      "tag": "v0.4.0",
+      "version": "0.4.0",
+      "commit": "8546979f45037f29e019b5086ecb40c5a7817563"
+    },
+    {
+      "path": "artio-custody",
+      "repository": "artio-custody",
+      "tag": "v1.3.0",
+      "version": "1.3.0",
+      "commit": "d6ecee514c946452899658c6b0d412e62fa6f3a7"
+    },
+    {
+      "path": "artio-dr",
+      "repository": "artio-dr",
+      "tag": "v1.2.1",
+      "version": "1.2.1",
+      "commit": "a794cecb2f3953438f912c89d58d72a20516afc5"
+    },
+    {
+      "path": "artio-etl",
+      "repository": "artio-etl",
+      "tag": "v1.4.2",
+      "version": "1.4.2",
+      "commit": "d97591c09ac142561a0a7a4f657b4d850c478915"
+    },
+    {
+      "path": "artio-hana",
+      "repository": "artio-hana",
+      "tag": "v0.2.1",
+      "version": "0.2.1",
+      "commit": "31b9c7762fae87c01cbe443e64686095d6e634b0"
+    },
+    {
+      "path": "artio-ingest",
+      "repository": "artio-ingest",
+      "tag": "v1.5.3",
+      "version": "1.5.3",
+      "commit": "201ad3cb311b28550056836aac1a5b33e8476433"
+    },
+    {
+      "path": "artio-keyring",
+      "repository": "artio-keyring",
+      "tag": "v1.3.1",
+      "version": "1.3.1",
+      "commit": "8f2cc3c17a075ac80eaaf27bcfb0c1f1d862a67b"
+    },
+    {
+      "path": "artio-orchestra",
+      "repository": "artio-orchestra",
+      "tag": "v1.2.2",
+      "version": "1.2.2",
+      "commit": "aad5445bf93eb4551b30c673e552c37c19d34eaf"
+    },
+    {
+      "path": "avroguard",
+      "repository": "avroguard",
+      "tag": "v0.1.0",
+      "version": "0.1.0",
+      "commit": "25fa400ff47c9cb152ec87fc368595ee4ba180e0"
+    },
+    {
+      "path": "mainframeconv",
+      "repository": "mainframeconv",
+      "tag": "v1.2.1",
+      "version": "1.2.1",
+      "commit": "900f30ce769410c53e6d14b5d5ef8348c2031cd3"
+    },
+    {
+      "path": "mainframego",
+      "repository": "gomainframe",
+      "tag": "v1.4.0",
+      "version": "1.4.0",
+      "commit": "21ea1b1100681d25b1c12a4d0a7877194a1f48ef"
+    },
+    {
+      "path": "thriftsasl",
+      "repository": "thriftsasl",
+      "tag": "v1.0.1",
+      "version": "1.0.1",
+      "commit": "87979a4f054be49d1aff6af3130d0393de9f785e"
+    }
+  ]
+}

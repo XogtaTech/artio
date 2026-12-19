@@ -11,6 +11,12 @@
 # release tag: then it checks out that tag's pins, packages them with this
 # workflow's current rules, and replaces that release's bundle files.
 # The tag itself never moves.
+#
+# A commit with platform.json is a platform release (v1.0.0, v1.0.0.100):
+# its tag must be the one platform.json names, every pin must be its part's
+# release tag, MANIFEST.txt gives each part's full version in the platform,
+# and COMPONENTS.md (the component matrix, also the release notes) and
+# platform.json go beside the bundle.
 
 name: source-bundle
 
@@ -61,13 +67,30 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "base=artio-$v-full-source" >> "$GITHUB_OUTPUT"
 
+      - name: The platform this commit releases
+        id: platform
+        env:
+          VERSION: ${{ steps.name.outputs.version }}
+        run: |
+          set -eu
+          if [ ! -f platform.json ]; then echo "string=" >> "$GITHUB_OUTPUT"; exit 0; fi
+          python3 scripts/platform.py check
+          want=$(python3 scripts/platform.py tag)
+          case "$VERSION" in
+            main-*) ;;
+            *) [ "$VERSION" = "$want" ] || { echo "::error::platform.json names $want, not $VERSION"; exit 1; } ;;
+          esac
+          echo "string=$(python3 scripts/platform.py string)" >> "$GITHUB_OUTPUT"
+
       - name: Package
         env:
           BASE: ${{ steps.name.outputs.base }}
+          PLATFORM: ${{ steps.platform.outputs.string }}
         run: |
           set -eu
           {
             echo "Artio full source, ${BASE#artio-}"
+            [ -z "$PLATFORM" ] || echo "Platform: $PLATFORM (each part's version in it: <part's version>.$PLATFORM)"
             echo "Umbrella commit: $(git rev-parse HEAD)"
             echo
             echo "Each folder is that repository at the commit pinned here:"
@@ -81,6 +104,9 @@ jobs:
               [ -n "$t" ] || t=$(printf "%s\n" "$tags" | grep . | sort -V | tail -1)
               printf "%-26s %s %s\n" "$sm_path" "$h" "${t:-untagged}"'
           } > MANIFEST.txt
+          if [ -n "$PLATFORM" ]; then
+            { echo; echo "Full versions in this platform:"; python3 scripts/platform.py components; } >> MANIFEST.txt
+          fi
           cat MANIFEST.txt
           mkdir -p dist
           # Copy without any .git and without CI: the archive is source to
@@ -102,6 +128,10 @@ jobs:
           rm -rf "$BASE"
           sha256sum "$BASE.zip" "$BASE.tar.gz" > SHA256SUMS
           cp ../MANIFEST.txt .
+          if [ -n "$PLATFORM" ]; then
+            cp ../platform.json .
+            (cd .. && python3 scripts/platform.py components --format notes) > COMPONENTS.md
+          fi
           ls -l
 
       - name: Keep as artifact
@@ -132,5 +162,13 @@ jobs:
           if [ -n "${REBUILD}" ]; then
             gh release view "$TAG" >/dev/null || { echo "::error::no release $TAG to rebuild"; exit 1; }
           fi
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Artio $TAG" --notes "Every part at the commit this tag pins. GitHub's own source archives below leave the submodule folders empty; use artio-$TAG-full-source.zip (or .tar.gz) instead. MANIFEST.txt lists each part's commit and tag."
+          # A platform release's notes are its component matrix
+          # (platform-release.yml writes the same).
+          if [ -f dist/COMPONENTS.md ]; then
+            gh release view "$TAG" >/dev/null 2>&1 ||
+              gh release create "$TAG" --title "Artio $TAG" --notes-file dist/COMPONENTS.md ||
+              gh release view "$TAG" >/dev/null
+          else
+            gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Artio $TAG" --notes "Every part at the commit this tag pins. GitHub's own source archives below leave the submodule folders empty; use artio-$TAG-full-source.zip (or .tar.gz) instead. MANIFEST.txt lists each part's commit and tag."
+          fi
           gh release upload "$TAG" dist/* --clobber
