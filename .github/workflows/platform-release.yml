@@ -158,6 +158,9 @@ jobs:
         env:
           XOGTA_VERSION: ${{ needs.plan.outputs.platform }}
           XOGTA_COMPONENT_VERSIONS: ${{ needs.plan.outputs.stamps }}
+          # The image the publish job promotes. Named outright: the shallow
+          # submodule checkout has no tags for package-estate.sh to find.
+          XOGTA_ORCHESTRA_IMAGE_TAG: ${{ needs.plan.outputs.orchestra_full }}
           ARTIO_WITH_DB2: '1'
         run: |
           set -eu
