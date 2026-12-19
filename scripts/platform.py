@@ -8,7 +8,7 @@ platform drop is
 
     <part's own semver>.<platform>.<service pack>-<build>
 
-so artio-ingest 1.6.0 in Artio 1.0.0 GA, build 1, is 1.6.0.1.0.0.0-1 (the
+so artio-ingest 1.7.0 in Artio 1.0.0 GA, build 1, is 1.7.0.1.0.0.0-1 (the
 scheme of Cloudera Runtime's 3.1.1.7.3.1.700-158). The platform tag is
 v<platform> for GA and v<platform>.<service pack> after it.
 
@@ -148,7 +148,7 @@ def remote_tags(url: str) -> dict[str, list[str]]:
 
 def release_tags(root: Path) -> dict[str, str]:
     """Submodule path -> the part's release tag at its pinned commit: the one
-    plain vMAJOR.MINOR.PATCH tag there (module tags such as artio-run/v1.5.0
+    plain vMAJOR.MINOR.PATCH tag there (module tags such as artio-run/v1.6.0
     are each module's own and are not the part's release)."""
     p, urls = pins(root), repo_urls(root)
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
