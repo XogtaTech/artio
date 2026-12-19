@@ -32,7 +32,7 @@ year's licence. Pilots, commercial licences and questions:
 Only the bold blue arrow crosses the on-premises boundary, and it carries
 tokens and ciphertext only. The numbers match the list:
 
-1. **Nothing leaves on premises unprotected.** artio-extract streams rows from the source and protects them in flight: card numbers tokenised and identities encrypted, batch by batch, before anything is written. Nothing is staged in the clear, and if the vault cannot be reached the run stops rather than write a plain value. What reaches a cloud is tokens and ciphertext, and the run enforces it: every lake that is not a local path is held to the protected egress policy, so a run that would send a classified column in the clear is refused before it reads a row, naming the column.
+1. **Nothing leaves on premises unprotected.** artio-extract streams rows from the source and protects them in flight: card numbers tokenised and identities encrypted, batch by batch, before anything is written. Nothing is staged in the clear, and if the vault cannot be reached the run stops rather than write a plain value. What reaches a cloud is tokens and ciphertext, and the run enforces it: each destination that is not a local path is held to the protected egress policy unless its own catalog entry, the contract or the run states otherwise, so a run that would send a classified column there in the clear is refused before it reads a row, naming the column.
 2. **Most pipelines fit on one machine.** Every Artio engine is a single Go binary with no JVM and no cluster to keep warm. The whole platform demo, every part together, runs on one laptop.
 3. **Spark when you need to scale.** A pipeline is a document, not code tied to one engine. artio-etl runs it on one machine; its PySpark engine runs the same document on Spark, and a differential harness keeps the two in agreement.
 4. **Every pipeline run answers the auditor.** Each run records its lineage (OpenLineage, shown in Marquez), its metrics (Prometheus and Grafana) and its evidence: what it read, what it wrote with a digest of each file, how many rows, its quality verdicts, and which columns were protected.
@@ -86,11 +86,11 @@ it. Each repository builds on its own, and each command installs from its
 module path, with its sibling modules required by version:
 
     go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@v1.4.2
-    go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.4.2
+    go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.4.3
 
 (Go 1.26 or later; `go` fetches the toolchain a module asks for. Use `@main`
 for the newest commit.) A command's module has a version of its own, which
-moves only when that module changes: artio-ingest v1.5.3 ships
+moves only when that module changes: artio-ingest v1.6.0 ships
 artio-extract v1.4.2, and its CHANGELOG lists the module versions in each
 release.
 
@@ -130,9 +130,9 @@ What is true today, in two words used the same way in every part:
   artio-etl, the authoring UI and API (dev-phase), and the AIX builds.
 
 Every part has a tagged release, and this repository pins each submodule to
-it. Platform core (BSL 1.1): artio-ingest v1.5.3, artio-etl v1.4.2,
-artio-orchestra v1.2.2, artio-custody v1.3.0, artio-keyring v1.3.1 and
-artio-dr v1.2.1. Apache-2.0 libraries and connectors: artio-connect v1.2.0,
+it. Platform core (BSL 1.1): artio-ingest v1.6.0, artio-etl v1.4.3,
+artio-orchestra v1.3.0, artio-custody v1.3.0, artio-keyring v1.3.1 and
+artio-dr v1.2.2. Apache-2.0 libraries and connectors: artio-connect v1.3.0,
 artio-hana v0.2.1, artio-connector-mongodb v0.4.0, gomainframe v1.4.0,
 mainframeconv v1.2.1, thriftsasl v1.0.1 and avroguard v0.1.0.
 
@@ -173,13 +173,13 @@ mainframeconv v1.2.1, thriftsasl v1.0.1 and avroguard v0.1.0.
 
 | Path | Repository | What it is | Release | Licence |
 |---|---|---|---|---|
-| `artio-ingest/` | [artio-ingest](https://github.com/xogtatech/artio-ingest) | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | [v1.5.3](https://github.com/xogtatech/artio-ingest/releases/tag/v1.5.3) | BSL 1.1 |
-| `artio-etl/` | [artio-etl](https://github.com/xogtatech/artio-etl) | The Go transform engine, and the PySpark engine that runs the same pipeline document | [v1.4.2](https://github.com/xogtatech/artio-etl/releases/tag/v1.4.2) | BSL 1.1 |
-| `artio-orchestra/` | [artio-orchestra](https://github.com/xogtatech/artio-orchestra) | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | [v1.2.2](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.2.2) | BSL 1.1 |
+| `artio-ingest/` | [artio-ingest](https://github.com/xogtatech/artio-ingest) | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | [v1.6.0](https://github.com/xogtatech/artio-ingest/releases/tag/v1.6.0) | BSL 1.1 |
+| `artio-etl/` | [artio-etl](https://github.com/xogtatech/artio-etl) | The Go transform engine, and the PySpark engine that runs the same pipeline document | [v1.4.3](https://github.com/xogtatech/artio-etl/releases/tag/v1.4.3) | BSL 1.1 |
+| `artio-orchestra/` | [artio-orchestra](https://github.com/xogtatech/artio-orchestra) | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | [v1.3.0](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.3.0) | BSL 1.1 |
 | `artio-custody/` | [artio-custody](https://github.com/xogtatech/artio-custody) | Card tokenisation vault: random tokens with no mathematical link to the card number | [v1.3.0](https://github.com/xogtatech/artio-custody/releases/tag/v1.3.0) | BSL 1.1 |
 | `artio-keyring/` | [artio-keyring](https://github.com/xogtatech/artio-keyring) | A data key per person, and erasure by destroying it | [v1.3.1](https://github.com/xogtatech/artio-keyring/releases/tag/v1.3.1) | BSL 1.1 |
-| `artio-dr/` | [artio-dr](https://github.com/xogtatech/artio-dr) | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | [v1.2.1](https://github.com/xogtatech/artio-dr/releases/tag/v1.2.1) | BSL 1.1 |
-| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program | [v1.2.0](https://github.com/xogtatech/artio-connect/releases/tag/v1.2.0) | Apache 2.0 |
+| `artio-dr/` | [artio-dr](https://github.com/xogtatech/artio-dr) | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | [v1.2.2](https://github.com/xogtatech/artio-dr/releases/tag/v1.2.2) | BSL 1.1 |
+| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program | [v1.3.0](https://github.com/xogtatech/artio-connect/releases/tag/v1.3.0) | Apache 2.0 |
 | `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform | [v0.2.1](https://github.com/xogtatech/artio-hana/releases/tag/v0.2.1) | Apache 2.0 |
 | `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source | [v0.4.0](https://github.com/xogtatech/artio-connector-mongodb/releases/tag/v0.4.0) | Apache 2.0 |
 | `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go, read and written | [v1.4.0](https://github.com/xogtatech/gomainframe/releases/tag/v1.4.0) | Apache 2.0 |
