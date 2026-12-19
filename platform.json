@@ -20,23 +20,23 @@
     {
       "path": "artio-custody",
       "repository": "artio-custody",
-      "tag": "v1.3.0",
-      "version": "1.3.0",
-      "commit": "d6ecee514c946452899658c6b0d412e62fa6f3a7"
+      "tag": "v1.4.0",
+      "version": "1.4.0",
+      "commit": "815f24293451c8bd59317ac4a7d0f0442f8a14de"
     },
     {
       "path": "artio-dr",
       "repository": "artio-dr",
-      "tag": "v1.3.0",
-      "version": "1.3.0",
-      "commit": "61f76e13b6af99803939d126b8d1153bd54dc3e6"
+      "tag": "v1.4.0",
+      "version": "1.4.0",
+      "commit": "08827011ad07d16c05799d061fb12545d7e9fe08"
     },
     {
       "path": "artio-etl",
       "repository": "artio-etl",
-      "tag": "v1.4.3",
-      "version": "1.4.3",
-      "commit": "06fff87aa4d37266520abdfdbbb9d822a0543d13"
+      "tag": "v1.5.0",
+      "version": "1.5.0",
+      "commit": "8f5ea54ebe6f49be209519da4f4364edbf808356"
     },
     {
       "path": "artio-hana",
@@ -48,23 +48,23 @@
     {
       "path": "artio-ingest",
       "repository": "artio-ingest",
-      "tag": "v1.6.0",
-      "version": "1.6.0",
-      "commit": "84da0128e6183505781b027dc0c5781e8d1d0f71"
+      "tag": "v1.7.1",
+      "version": "1.7.1",
+      "commit": "83ccb452facb963bfab8d471ff03448ceb97134b"
     },
     {
       "path": "artio-keyring",
       "repository": "artio-keyring",
-      "tag": "v1.3.1",
-      "version": "1.3.1",
-      "commit": "8f2cc3c17a075ac80eaaf27bcfb0c1f1d862a67b"
+      "tag": "v1.4.0",
+      "version": "1.4.0",
+      "commit": "ff7178645938d02055e74dae1a5e9a2c959cd150"
     },
     {
       "path": "artio-orchestra",
       "repository": "artio-orchestra",
-      "tag": "v1.3.0",
-      "version": "1.3.0",
-      "commit": "dca4360390f4f49b62dd503d51dd4519562ff6bb"
+      "tag": "v1.4.0",
+      "version": "1.4.0",
+      "commit": "f7201fa288b8aee4bfcd79c501f862a1c4a79283"
     },
     {
       "path": "avroguard",
@@ -76,9 +76,9 @@
     {
       "path": "mainframeconv",
       "repository": "mainframeconv",
-      "tag": "v1.2.1",
-      "version": "1.2.1",
-      "commit": "900f30ce769410c53e6d14b5d5ef8348c2031cd3"
+      "tag": "v1.3.0",
+      "version": "1.3.0",
+      "commit": "214b276a13d997b45fc0a2acb33e6bc67727054d"
     },
     {
       "path": "mainframego",

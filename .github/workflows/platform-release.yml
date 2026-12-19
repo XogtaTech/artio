@@ -3,7 +3,7 @@
 # One number for the platform: platform.json names the platform version, its
 # service pack and the build, and every part's release; every artifact of the
 # drop carries <part's version>.<platform>.<service pack>-<build>, such as
-# 1.6.0.1.0.0.0-1 for artio-ingest 1.6.0 in Artio 1.0.0 GA, build 1. The tag is
+# 1.7.0.1.0.0.0-1 for artio-ingest 1.7.0 in Artio 1.0.0 GA, build 1. The tag is
 # v<platform> for GA and v<platform>.<service pack> after it (v1.0.0,
 # v1.0.0.100, v1.0.0.101), and must be the one platform.json names.
 #
