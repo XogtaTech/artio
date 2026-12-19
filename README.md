@@ -90,7 +90,7 @@ module path, with its sibling modules required by version:
 
 (Go 1.26 or later; `go` fetches the toolchain a module asks for. Use `@main`
 for the newest commit.) A command's module has a version of its own, which
-moves only when that module changes: artio-ingest v1.5.1 ships
+moves only when that module changes: artio-ingest v1.5.3 ships
 artio-extract v1.4.2, and its CHANGELOG lists the module versions in each
 release.
 
@@ -130,7 +130,7 @@ What is true today, in two words used the same way in every part:
   artio-etl, the authoring UI and API (dev-phase), and the AIX builds.
 
 Every part has a tagged release, and this repository pins each submodule to
-it. Platform core (BSL 1.1): artio-ingest v1.5.1, artio-etl v1.4.2,
+it. Platform core (BSL 1.1): artio-ingest v1.5.3, artio-etl v1.4.2,
 artio-orchestra v1.2.2, artio-custody v1.3.0, artio-keyring v1.3.1 and
 artio-dr v1.2.1. Apache-2.0 libraries and connectors: artio-connect v1.2.0,
 artio-hana v0.2.1, artio-connector-mongodb v0.4.0, gomainframe v1.4.0,
@@ -173,7 +173,7 @@ mainframeconv v1.2.1, thriftsasl v1.0.1 and avroguard v0.1.0.
 
 | Path | Repository | What it is | Release | Licence |
 |---|---|---|---|---|
-| `artio-ingest/` | [artio-ingest](https://github.com/xogtatech/artio-ingest) | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | [v1.5.1](https://github.com/xogtatech/artio-ingest/releases/tag/v1.5.1) | BSL 1.1 |
+| `artio-ingest/` | [artio-ingest](https://github.com/xogtatech/artio-ingest) | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | [v1.5.3](https://github.com/xogtatech/artio-ingest/releases/tag/v1.5.3) | BSL 1.1 |
 | `artio-etl/` | [artio-etl](https://github.com/xogtatech/artio-etl) | The Go transform engine, and the PySpark engine that runs the same pipeline document | [v1.4.2](https://github.com/xogtatech/artio-etl/releases/tag/v1.4.2) | BSL 1.1 |
 | `artio-orchestra/` | [artio-orchestra](https://github.com/xogtatech/artio-orchestra) | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | [v1.2.2](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.2.2) | BSL 1.1 |
 | `artio-custody/` | [artio-custody](https://github.com/xogtatech/artio-custody) | Card tokenisation vault: random tokens with no mathematical link to the card number | [v1.3.0](https://github.com/xogtatech/artio-custody/releases/tag/v1.3.0) | BSL 1.1 |
