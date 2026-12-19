@@ -20,7 +20,13 @@
 #                     fork, whose token cannot write packages: that builds
 #                     and runs the demo, and publishes nothing)
 #   push to main      edge
-#   tag v<version>    <version> and latest
+#   tag v<version>    <version> and latest; a platform tag (the one
+#                     platform.json names, such as v1.0.0 or v1.0.0.100) also
+#                     <platform string> (1.0.0.0-1), and all three name the
+#                     tested image relabelled with the platform
+#                     (org.opencontainers.image.version and
+#                     io.xogtatech.artio.platform): its config is rewritten,
+#                     its layers are the tested ones, nothing is rebuilt
 #   manual run        the tag it is given (default edge)
 #
 # It signs in with the workflow's own GITHUB_TOKEN: no personal credential.
@@ -62,6 +68,7 @@ jobs:
       key: ${{ steps.plan.outputs.key }}
       tag: ${{ steps.plan.outputs.tag }}
       build: ${{ steps.plan.outputs.build }}
+      platform: ${{ steps.plan.outputs.platform }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -78,6 +85,15 @@ jobs:
             *) t=$INPUT_TAG ;;
           esac
           case $t in ''|*[!A-Za-z0-9._-]*) echo "bad tag: $t" >&2; exit 1 ;; esac
+          # A tag on a commit with platform.json is a platform release, and
+          # must be the tag it names. Older commits (the date tags) have none.
+          platform=""
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_TYPE" = tag ] && [ -f platform.json ]; then
+            want=$(python3 scripts/platform.py tag)
+            [ "$GITHUB_REF_NAME" = "$want" ] || { echo "::error::platform.json names $want, not $GITHUB_REF_NAME"; exit 1; }
+            platform=$(python3 scripts/platform.py string)
+          fi
+          echo "platform=$platform" >> "$GITHUB_OUTPUT"
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin >/dev/null
           if docker buildx imagetools inspect "$IMAGE:build-$key" >/dev/null 2>&1; then
             build=false; echo "build-$key exists: built and tested already, nothing to build" >> "$GITHUB_STEP_SUMMARY"
@@ -181,20 +197,48 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     steps:
+      # crane rewrites an image's config (its labels) and nothing else.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: needs.plan.outputs.platform != ''
+        with:
+          go-version: "1.26.x"
+          cache: false
+      - name: Install crane
+        if: needs.plan.outputs.platform != ''
+        run: go install github.com/google/go-containerregistry/cmd/crane@v0.21.9
+
       - name: Name the tested image
         run: |
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           if [ "$BUILT" = true ]; then
             docker buildx imagetools create -t "$IMAGE:build-$KEY" "$IMAGE:build-$KEY-amd64" "$IMAGE:build-$KEY-arm64"
           fi
+          src="$IMAGE:build-$KEY"
           extra=""
           [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ] && extra="-t $IMAGE:latest"
+          if [ -n "$PLATFORM" ]; then
+            # The platform's stamp is a label, so it is in each architecture's
+            # config. The image's manifests use Docker's media types, which
+            # carry no annotations.
+            echo "$GITHUB_TOKEN" | "$(go env GOPATH)/bin/crane" auth login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+            for arch in amd64 arm64; do
+              "$(go env GOPATH)/bin/crane" mutate "$IMAGE:build-$KEY-$arch" \
+                --label "org.opencontainers.image.version=$PLATFORM" \
+                --label "io.xogtatech.artio.platform=$PLATFORM" \
+                --label "io.xogtatech.artio.platform.tag=$GITHUB_REF_NAME" \
+                -t "$IMAGE:platform-$PLATFORM-$arch"
+            done
+            docker buildx imagetools create -t "$IMAGE:platform-$PLATFORM" "$IMAGE:platform-$PLATFORM-amd64" "$IMAGE:platform-$PLATFORM-arm64"
+            src="$IMAGE:platform-$PLATFORM"
+            extra="$extra -t $IMAGE:$PLATFORM"
+          fi
           # shellcheck disable=SC2086
-          docker buildx imagetools create -t "$IMAGE:$TAG" $extra "$IMAGE:build-$KEY"
+          docker buildx imagetools create -t "$IMAGE:$TAG" $extra "$src"
           docker buildx imagetools inspect "$IMAGE:$TAG"
-          echo "published $IMAGE:$TAG = build-$KEY$( [ "$BUILT" = true ] && echo ', built and tested in this run' || echo ', promoted: built and tested before')" >> "$GITHUB_STEP_SUMMARY"
+          echo "published $IMAGE:$TAG${PLATFORM:+ and $PLATFORM} = build-$KEY$( [ "$BUILT" = true ] && echo ', built and tested in this run' || echo ', promoted: built and tested before')${PLATFORM:+, labelled $PLATFORM}" >> "$GITHUB_STEP_SUMMARY"
         env:
           KEY: ${{ needs.plan.outputs.key }}
           TAG: ${{ needs.plan.outputs.tag }}
           BUILT: ${{ needs.plan.outputs.build }}
+          PLATFORM: ${{ needs.plan.outputs.platform }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
