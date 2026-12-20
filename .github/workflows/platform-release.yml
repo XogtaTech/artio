@@ -237,6 +237,22 @@ jobs:
         with:
           version: v4.2.3
 
+      # IBM's CLI driver, which the Db2 extractor links against (and no
+      # archive carries). public.dhe.ibm.com now refuses the download, so it
+      # comes from IBM's own driver repository (ibmdb/db2drivers) at a fixed
+      # commit, checked against the checksum of the archive public.dhe.ibm.com
+      # served (the same file, v12.1.4), and goes where package-estate.sh
+      # looks before fetching.
+      - name: IBM's CLI driver
+        env:
+          CLI_URL: https://raw.githubusercontent.com/ibmdb/db2drivers/357e6081de0b2f794f18b5490e6cab6b1b84340a/clidriver/linuxx64_odbc_cli.tar.gz
+          CLI_SHA256: 77b754d19be2cd5c55f6feb8bd951c2b17aa6646289944855612c5a2ac555f55
+        run: |
+          set -eu
+          mkdir -p "$HOME/.artio/db2"
+          curl -fsSL --retry 5 --connect-timeout 20 -o "$HOME/.artio/db2/linuxx64_odbc_cli.tar.gz" "$CLI_URL"
+          echo "$CLI_SHA256  $HOME/.artio/db2/linuxx64_odbc_cli.tar.gz" | sha256sum -c --strict
+
       - name: Build the estate archives
         env:
           XOGTA_VERSION: ${{ needs.plan.outputs.platform }}
