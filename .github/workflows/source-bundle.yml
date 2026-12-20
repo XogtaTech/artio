@@ -10,8 +10,8 @@
 # the release with everything else, while the release is still a draft, and
 # checks it before publishing. A manual run builds the bundle as a workflow
 # artifact: for the commit it runs on, or for an existing release tag's pins.
-# To replace a release's bundle, run platform-release on that tag with
-# dry_run off.
+# A published release's bundle is never replaced: a changed bundle is a new
+# platform release.
 #
 # A commit with platform.json is a platform release (v1.0.0, v1.0.0.100):
 # its tag must be the one platform.json names, every pin must be its part's
