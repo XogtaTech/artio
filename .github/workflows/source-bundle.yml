@@ -103,7 +103,7 @@ jobs:
             # module tag such as core/vX.Y.Z.
             # The script is single-quoted on purpose: git submodule foreach
             # expands $sm_path and the rest in each submodule, not here.
-            # shellcheck disable=SC2016
+            # shellcheck disable=SC2016 # single quotes on purpose: submodule foreach expands this script in each submodule
             git submodule foreach --quiet '
               h=$(git rev-parse HEAD)
               tags=$(git ls-remote --tags origin | awk -v h="$h" "\$1==h {sub(\"refs/tags/\",\"\",\$2); sub(/\\^\\{\\}\$/,\"\",\$2); print \$2}" | sort -u)

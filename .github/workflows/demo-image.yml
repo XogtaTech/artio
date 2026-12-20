@@ -215,8 +215,8 @@ jobs:
             docker buildx imagetools create -t "$IMAGE:build-$KEY" "$IMAGE:build-$KEY-amd64" "$IMAGE:build-$KEY-arm64"
           fi
           src="$IMAGE:build-$KEY"
-          extra=""
-          [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ] && extra="-t $IMAGE:latest"
+          extra=()
+          [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ] && extra=(-t "$IMAGE:latest")
           if [ -n "$PLATFORM" ]; then
             # The platform's stamp is a label, so it is in each architecture's
             # config. The image's manifests use Docker's media types, which
@@ -231,10 +231,9 @@ jobs:
             done
             docker buildx imagetools create -t "$IMAGE:platform-$PLATFORM" "$IMAGE:platform-$PLATFORM-amd64" "$IMAGE:platform-$PLATFORM-arm64"
             src="$IMAGE:platform-$PLATFORM"
-            extra="$extra -t $IMAGE:$PLATFORM"
+            extra+=(-t "$IMAGE:$PLATFORM")
           fi
-          # shellcheck disable=SC2086
-          docker buildx imagetools create -t "$IMAGE:$TAG" $extra "$src"
+          docker buildx imagetools create -t "$IMAGE:$TAG" "${extra[@]}" "$src"
           docker buildx imagetools inspect "$IMAGE:$TAG"
           echo "published $IMAGE:$TAG${PLATFORM:+ and $PLATFORM} = build-$KEY$( [ "$BUILT" = true ] && echo ', built and tested in this run' || echo ', promoted: built and tested before')${PLATFORM:+, labelled $PLATFORM}" >> "$GITHUB_STEP_SUMMARY"
         env:
