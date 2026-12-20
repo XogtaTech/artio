@@ -25,17 +25,24 @@
 #             change is committed), as artio-dr-<full version>.jar and .sha256
 #   bundle    the full source bundle (source-bundle.yml, called here)
 #   assemble  every release asset in one place, each checksum file checked
-#   publish   a tag only, and the only job that writes. The release is
-#             created as a draft; the assets are uploaded to it; each image
-#             is promoted from its planned source digest and must come out at
-#             the planned platform digest, which is then signed and attested
-#             (keyless, this workflow's identity); one final step checks both
-#             image digests and signatures and every asset downloaded back
-#             from the release (estate archives, DR JAR, source bundle,
-#             manifests) against what was assembled, and only then takes the
-#             release out of draft. A failed run leaves a draft; running it
-#             again (a manual run on the tag with dry_run off) repeats each
-#             step to the same result and finishes it.
+#   publish   a tag only, and the only job that writes
+#             (scripts/publish-release.sh). The release is created as a
+#             draft; the assets are uploaded to it; each image is promoted
+#             from its planned source digest and must come out at the planned
+#             platform digest, which is then signed and attested (keyless,
+#             this workflow's identity); a final check compares both image
+#             digests and signatures and every asset downloaded back from the
+#             release (estate archives, DR JAR, source bundle, manifests) with
+#             what was assembled, and only then takes the release out of
+#             draft. A failed run leaves a draft; running it again (a manual
+#             run on the tag with dry_run off) repeats each step to the same
+#             result and finishes it.
+#             A published release is never changed. A run on a published tag
+#             rebuilds and verifies only: every asset byte for byte and both
+#             images' digests, signatures and attestations. Identical, it
+#             succeeds having done nothing; any difference fails, uploading,
+#             promoting and signing nothing, and the drop goes out as a new
+#             release (the next build number, or a service pack).
 #
 # A dry run (a manual run with dry_run, or a pull request that changes this
 # machinery) does everything but publish. A pull request that changes anything
@@ -54,7 +61,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: 'Build and stamp everything, publish nothing (off only on a platform tag, to publish it again)'
+        description: 'Build and stamp everything, publish nothing (off only on a platform tag: finishes a draft, verifies a published release)'
         type: boolean
         required: false
         default: true
@@ -107,7 +114,7 @@ jobs:
             pull_request)
               # Build the drop only when the release machinery changes; any
               # other pull request is held to the manifest check alone.
-              if [ -z "$(git diff --name-only "$BASE_SHA" HEAD -- platform.json scripts/platform.py .github/workflows/platform-release.yml .github/workflows/source-bundle.yml)" ]; then
+              if [ -z "$(git diff --name-only "$BASE_SHA" HEAD -- platform.json scripts/platform.py scripts/publish-release.sh scripts/test-publish-release.sh .github/workflows/platform-release.yml .github/workflows/source-bundle.yml)" ]; then
                 build=false
               fi ;;
           esac
@@ -133,6 +140,12 @@ jobs:
       - name: Every pin is its part's release tag
         if: steps.plan.outputs.release == 'true'
         run: python3 scripts/platform.py check
+
+      # The publisher against stand-ins for gh, docker and cosign: a
+      # published release is never changed, even by a re-run cut off midway.
+      - name: The publisher's tests
+        if: steps.plan.outputs.release == 'true'
+        run: bash scripts/test-publish-release.sh
 
       - name: The component matrix
         if: steps.plan.outputs.release == 'true'
@@ -437,6 +450,10 @@ jobs:
       PLATFORM: ${{ needs.plan.outputs.platform }}
       TO: ${{ needs.plan.outputs.orchestra_full }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release
@@ -444,103 +461,20 @@ jobs:
 
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
-      # A new release is a draft until the last step. A draft from a failed
-      # run is reused; a published release (publishing the tag again) stays
-      # published.
-      - name: Draft the release and attach the drop
-        run: |
-          set -eu
-          # Only a release that is not there is created: any other failure to
-          # look stops here rather than make a second draft.
-          if state=$(gh release view "$TAG" --json isDraft --jq 'if .isDraft then "draft" else "published" end' 2> "$RUNNER_TEMP/view.err"); then :
-          elif grep -i 'not found' "$RUNNER_TEMP/view.err" > /dev/null; then state=none
-          else cat "$RUNNER_TEMP/view.err"; exit 1
-          fi
-          case $state in
-            none) gh release create "$TAG" --draft --verify-tag --title "Artio $TAG" --notes-file dist/release/COMPONENTS.md ;;
-            draft) gh release edit "$TAG" --title "Artio $TAG" --notes-file dist/release/COMPONENTS.md ;;
-            published)
-              echo "::warning::$TAG is already published: its assets are replaced and checked again, and it stays published"
-              gh release edit "$TAG" --title "Artio $TAG" --notes-file dist/release/COMPONENTS.md ;;
-          esac
-          gh release upload "$TAG" dist/release/* --clobber
-          echo "release $TAG: $state before this run, assets attached" >> "$GITHUB_STEP_SUMMARY"
-
-      # Needs write access to artio-orchestra's two packages for this
-      # repository (each package's settings, Manage Actions access). Each
-      # image is promoted from the digest the plan verified, never from a tag,
-      # and must come out at the digest the plan computed.
-      - name: Promote Artio Orchestra's images by digest, sign and attest them
+      # scripts/publish-release.sh. A new tag, or a draft a failed run left:
+      # drafted, the assets attached, both images promoted by digest from
+      # the plan's verified source digests to its computed platform digests
+      # and signed and attested, then every image and asset checked against
+      # what was assembled, and only then published. A published tag is
+      # verify only: identical is a no-op, any difference fails and asks for
+      # a new release, and nothing on it is changed either way.
+      # Promotion needs write access to artio-orchestra's two packages for
+      # this repository (each package's settings, Manage Actions access).
+      - name: Publish the release, or verify the published one
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
           echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          identity="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/.github/workflows/platform-release.yml@$GITHUB_REF"
-          jq -c '.images[]' dist/release/images.json > "$RUNNER_TEMP/images"
-          while read -r image; do
-            repo=$(printf '%s' "$image" | jq -r .repository)
-            src=$(printf '%s' "$image" | jq -r .source.digest)
-            want=$(printf '%s' "$image" | jq -r .platform.digest)
-            docker buildx imagetools create \
-              --annotation "index:org.opencontainers.image.version=$TO" \
-              --annotation "index:io.xogtatech.artio.platform=$PLATFORM" \
-              --annotation "index:io.xogtatech.artio.platform.tag=$TAG" \
-              -t "$repo:$TO" "$repo@$src"
-            got=$(docker buildx imagetools inspect "$repo:$TO" --format '{{json .Manifest}}' | jq -r .digest)
-            [ "$got" = "$want" ] || { echo "::error::$repo:$TO is $got, the plan computed $want"; exit 1; }
-            # Signed and attested once: a retry finds them and goes on.
-            if cosign verify "$repo@$want" --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-                --certificate-identity "$identity" > /dev/null 2>&1; then
-              echo "$repo@$want: already signed by this release's workflow"
-            else
-              cosign sign --yes "$repo@$want"
-            fi
-            printf '%s' "$image" | jq --arg platform "$PLATFORM" --arg tag "$TAG" --arg commit "$GITHUB_SHA" \
-              '{platform: $platform, platformTag: $tag, umbrellaCommit: $commit, source: .source, promoted: .platform}' > "$RUNNER_TEMP/predicate.json"
-            if cosign verify-attestation "$repo@$want" --type https://xogtatech.com/artio/platform-promotion/v1 \
-                --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-                --certificate-identity "$identity" > /dev/null 2>&1; then
-              echo "$repo@$want: already attested by this release's workflow"
-            else
-              cosign attest --yes --type https://xogtatech.com/artio/platform-promotion/v1 \
-                --predicate "$RUNNER_TEMP/predicate.json" "$repo@$want"
-            fi
-            echo "promoted $repo@$src to $repo:$TO @ $want (signed, attested)" >> "$GITHUB_STEP_SUMMARY"
-          done < "$RUNNER_TEMP/images"
-
-      # The release is ready only when everything it names is there and is
-      # what was built: both images at their planned digests with this
-      # workflow's signature and attestation, and every asset, downloaded
-      # back from the release, byte for byte what was assembled.
-      - name: Check the release, then publish it
-        run: |
-          set -eu
-          identity="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/.github/workflows/platform-release.yml@$GITHUB_REF"
-          jq -c '.images[]' dist/release/images.json > "$RUNNER_TEMP/images"
-          while read -r image; do
-            repo=$(printf '%s' "$image" | jq -r .repository)
-            want=$(printf '%s' "$image" | jq -r .platform.digest)
-            got=$(docker buildx imagetools inspect "$repo:$TO" --format '{{json .Manifest}}' | jq -r .digest)
-            [ "$got" = "$want" ] || { echo "::error::$repo:$TO is $got, not $want"; exit 1; }
-            cosign verify "$repo@$want" --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-              --certificate-identity "$identity" > /dev/null
-            cosign verify-attestation "$repo@$want" --type https://xogtatech.com/artio/platform-promotion/v1 \
-              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-              --certificate-identity "$identity" > /dev/null
-            echo "image ok: $repo:$TO @ $want" | tee -a "$GITHUB_STEP_SUMMARY"
-          done < "$RUNNER_TEMP/images"
-          got="$RUNNER_TEMP/got"
-          rm -rf "$got"
-          gh release download "$TAG" --dir "$got"
-          (cd "$got" && sha256sum -c --strict "$GITHUB_WORKSPACE/dist/release-assets.sha256")
-          # Nothing on the release that this run did not build.
-          find "$got" -maxdepth 1 -type f -printf '%f\n' | sort > "$RUNNER_TEMP/on-release"
-          awk '{ print $2 }' dist/release-assets.sha256 | sort > "$RUNNER_TEMP/built"
-          diff "$RUNNER_TEMP/built" "$RUNNER_TEMP/on-release" ||
-            { echo "::error::the release's assets are not the ones this run built (diff above)"; exit 1; }
-          echo "assets ok: $(wc -l < dist/release-assets.sha256) files match what was assembled" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
-            gh release edit "$TAG" --draft=false
-            echo "release $TAG published" | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+          IDENTITY="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/.github/workflows/platform-release.yml@$GITHUB_REF" \
+            DIST=dist bash scripts/publish-release.sh

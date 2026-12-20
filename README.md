@@ -215,6 +215,19 @@ CDP 7.1.9 and 7.3.1 before SP3 are not supported: 7.1.9's Impala 4.0 refuses cur
 - Delta Lake is append only. Hive ACID tables, Ranger policies and grants are
   not replicated.
 
+## Security boundary
+
+Artio enforces its rules inside its own product: its own settings are
+checked strictly, and a malformed one is refused before a row is read. How a
+customer's broker, database or file server is secured is the customer's
+decision. Artio does not refuse that setup and creates no object in a
+customer's system; it records the choice in the run's evidence instead. A
+Kafka delivery records its transport (`tls` or `plaintext`) and warns when
+revealed columns would travel unencrypted. A database or Kafka commit whose
+answer was lost is recorded as `commit_unknown`, never as aborted, and is not
+retried automatically. The decision is artio-etl's
+[ADR 0004](https://github.com/xogtatech/artio-etl/blob/main/docs/adr/0004-deliveries-enforce-within-artios-boundary.md).
+
 ## The parts
 
 | Path | Repository | What it is | Release | Licence |
