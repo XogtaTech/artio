@@ -217,6 +217,8 @@ CDP 7.1.9 and 7.3.1 before SP3 are not supported: 7.1.9's Impala 4.0 refuses cur
 
 ## Security boundary
 
+<img src="assets/security-boundary.svg" alt="Artio's security boundary. Inside it, Artio enforces: connector trust, strict settings and the egress policy in artio-extract and artio-run, card numbers kept in Artio Custody, per-person keys in Artio Keyring, granted and audited reveal, and Orchestra's signed run evidence. Its links to Vault and KMS always verify TLS, a control file's data file must stay inside its feed,, and only tokens and ciphertext reach the lakehouse. Source systems, brokers, databases and access policy belong to the customer: Artio follows their setup, records the choice, such as a delivery's transport, in the run's evidence, and creates nothing in their systems." width="100%">
+
 Artio enforces its rules inside its own product: its own settings are
 checked strictly, and a malformed one is refused before a row is read. How a
 customer's broker, database or file server is secured is the customer's
