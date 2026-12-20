@@ -5,32 +5,35 @@
 # packages the lot, without .git, as artio-<version>-full-source.zip and
 # .tar.gz, with SHA256SUMS and a MANIFEST of what each folder holds.
 #
-# A pushed tag v* attaches the bundle to that tag's GitHub release (creating
-# the release if there is none). A manual run builds the same files as a
-# workflow artifact and publishes nothing, unless it is given an existing
-# release tag: then it checks out that tag's pins, packages them with this
-# workflow's current rules, and replaces that release's bundle files.
-# The tag itself never moves.
+# It publishes nothing itself. A platform release's bundle is built by
+# platform-release.yml, which calls this workflow and attaches the bundle to
+# the release with everything else, while the release is still a draft, and
+# checks it before publishing. A manual run builds the bundle as a workflow
+# artifact: for the commit it runs on, or for an existing release tag's pins.
+# To replace a release's bundle, run platform-release on that tag with
+# dry_run off.
 #
 # A commit with platform.json is a platform release (v1.0.0, v1.0.0.100):
 # its tag must be the one platform.json names, every pin must be its part's
 # release tag, MANIFEST.txt gives each part's full version in the platform,
-# and COMPONENTS.md (the component matrix, also the release notes) and
-# platform.json go beside the bundle.
+# and COMPONENTS.md (the component matrix) and platform.json go beside the
+# bundle.
 
 name: source-bundle
 
 on:
-  push:
-    tags: ['v*']
+  workflow_call:
+    outputs:
+      base:
+        description: 'The bundle (and its artifact) name, artio-<version>-full-source'
+        value: ${{ jobs.bundle.outputs.base }}
   workflow_dispatch:
     inputs:
       release:
-        description: 'Existing release tag whose bundle to rebuild (leave empty for an artifact only)'
+        description: 'Existing release tag whose pins to bundle (leave empty for this commit)'
         required: false
         default: ''
 
-# Read-only by default; only the publish job below can write.
 permissions:
   contents: read
 
@@ -139,36 +142,3 @@ jobs:
         with:
           name: ${{ steps.name.outputs.base }}
           path: dist/*
-
-  publish:
-    needs: bundle
-    if: github.ref_type == 'tag' || inputs.release != ''
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: ${{ needs.bundle.outputs.base }}
-          path: dist
-
-      - name: Attach to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          REBUILD: ${{ inputs.release }}
-          TAG: ${{ inputs.release || github.ref_name }}
-        run: |
-          if [ -n "${REBUILD}" ]; then
-            gh release view "$TAG" >/dev/null || { echo "::error::no release $TAG to rebuild"; exit 1; }
-          fi
-          # A platform release's notes are its component matrix
-          # (platform-release.yml writes the same).
-          if [ -f dist/COMPONENTS.md ]; then
-            gh release view "$TAG" >/dev/null 2>&1 ||
-              gh release create "$TAG" --title "Artio $TAG" --notes-file dist/COMPONENTS.md ||
-              gh release view "$TAG" >/dev/null
-          else
-            gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Artio $TAG" --notes "Every part at the commit this tag pins. GitHub's own source archives below leave the submodule folders empty; use artio-$TAG-full-source.zip (or .tar.gz) instead. MANIFEST.txt lists each part's commit and tag."
-          fi
-          gh release upload "$TAG" dist/* --clobber
