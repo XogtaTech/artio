@@ -43,6 +43,7 @@ on:
     tags: ['v*']
     paths: ["**", "!**.md"]
   workflow_dispatch:
+    # checkov:skip=CKV_GHA_7: by design. A manual demo-image publish under an operator-chosen tag; the input reaches the job only through env and is validated as a tag before use.
     inputs:
       tag:
         description: 'Image tag to publish (latest is moved only by a release tag)'

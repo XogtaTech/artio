@@ -28,6 +28,7 @@ on:
         description: 'The bundle (and its artifact) name, artio-<version>-full-source'
         value: ${{ jobs.bundle.outputs.base }}
   workflow_dispatch:
+    # checkov:skip=CKV_GHA_7: by design. A manual re-bundle of an existing release tag; the input reaches the job only through env and is matched against existing tags before use.
     inputs:
       release:
         description: 'Existing release tag whose pins to bundle (leave empty for this commit)'
@@ -100,6 +101,9 @@ jobs:
             # The checkout is shallow and has no tags, so ask the remote which
             # tags point at the pinned commit; a plain vX.Y.Z wins over a
             # module tag such as core/vX.Y.Z.
+            # The script is single-quoted on purpose: git submodule foreach
+            # expands $sm_path and the rest in each submodule, not here.
+            # shellcheck disable=SC2016
             git submodule foreach --quiet '
               h=$(git rev-parse HEAD)
               tags=$(git ls-remote --tags origin | awk -v h="$h" "\$1==h {sub(\"refs/tags/\",\"\",\$2); sub(/\\^\\{\\}\$/,\"\",\$2); print \$2}" | sort -u)
