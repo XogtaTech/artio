@@ -1,0 +1,546 @@
+# The security scan every Artio repository runs as a CI gate.
+#
+# A repository calls it from its own workflow, pinned by commit:
+#
+#   jobs:
+#     security-scan:
+#       uses: XogtaTech/artio/.github/workflows/security-scan.yml@<commit sha>
+#
+# It runs the tools and flags of the platform's static security scan:
+#
+#   Semgrep (p/default)       code; honours the repository's .semgrepignore
+#   gosec, govulncheck        every Go module, nested ones included
+#   Bandit, pip-audit         where the repository has Python
+#   Trivy fs, OSV-Scanner     every dependency manifest; honour
+#                             .trivyignore.yaml and osv-scanner.toml
+#   Checkov                   Dockerfiles, Kubernetes, GitHub Actions
+#   hadolint                  files named Dockerfile, Dockerfile.* or *.Dockerfile
+#   ShellCheck, actionlint    shell scripts and workflows
+#   gitleaks                  the working tree; the full history on a schedule
+#
+# Gate: a finding at medium or above that is not suppressed fails the job. A
+# low finding is listed in the job summary and the SARIF, and passes. Trivy,
+# OSV-Scanner and pip-audit fail on an advisory at medium or above that has a
+# fixed version; one with no fix yet is reported. govulncheck fails on any
+# reachable vulnerability. Every tool's SARIF is uploaded as an artifact,
+# security-scan-<job>. The gate rules are in security-scan/report.py.
+#
+# Pins: every tool by version and checksum (security-scan/install.sh, the
+# image digests below, security-scan/requirements.txt), every action by
+# commit. The scripts are checked out from this repository at the commit the
+# caller pinned (job.workflow_sha), so a caller always runs the scripts that
+# match the workflow it named.
+#
+# The inputs are data only: they reach scripts through env, never through an
+# expression inside run:.
+
+name: security-scan
+
+on:
+  workflow_call:
+    inputs:
+      pip_audit_requirements:
+        description: 'Extra requirements files for pip-audit, one repository-relative path per line (requirements*.txt and constraints*.txt are found without this)'
+        type: string
+        required: false
+        default: ''
+      full_history:
+        description: 'Scan the full git history with gitleaks (always on for a scheduled run)'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  SEMGREP_IMAGE: semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
+  CHECKOV_IMAGE: bridgecrew/checkov:3.4.15@sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc
+  # Directories no tool scans: vendored and third-party code.
+  PRUNE_FIND: '-name .git -o -name vendor -o -name third_party -o -name node_modules'
+
+jobs:
+  semgrep:
+    name: semgrep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+          persist-credentials: false
+
+      - name: Check out the scan scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: _scan
+          sparse-checkout: .github/security-scan
+          persist-credentials: false
+
+      - name: Semgrep 1.190.0, p/default
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"; chmod 0777 "$out"
+          # Without a .semgrepignore Semgrep applies its default list, which
+          # skips test directories; the scan method scans them.
+          [ -f .semgrepignore ] || : > .semgrepignore
+          rc=0
+          docker run --rm -v "$PWD:/src" -v "$out:/out" -w /src "$SEMGREP_IMAGE" \
+            semgrep scan --config p/default --metrics=off --no-git-ignore \
+              --exclude .git --exclude vendor --exclude node_modules --exclude third_party \
+              --sarif --output /out/semgrep.sarif || rc=$?
+          if [ "$rc" != 0 ]; then echo "::error::semgrep exited $rc"; exit 1; fi
+
+      - name: Gate
+        if: ${{ !cancelled() }}
+        run: python3 -I _scan/.github/security-scan/report.py sarif-gate semgrep "$RUNNER_TEMP/sarif/semgrep.sarif"
+
+      - name: Upload SARIF
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-scan-semgrep
+          path: ${{ runner.temp }}/sarif
+          if-no-files-found: ignore
+
+  go:
+    name: gosec, govulncheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+          persist-credentials: false
+
+      - name: Check out the scan scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: _scan
+          sparse-checkout: .github/security-scan
+          persist-credentials: false
+
+      - name: Find Go modules
+        id: mods
+        working-directory: src
+        run: |
+          # shellcheck disable=SC2086 # PRUNE_FIND is a list of find primaries
+          find . \( $PRUNE_FIND -o -name testdata \) -prune -o -name go.mod -type f -print \
+            | sed 's|/go.mod$||' | sort > "$RUNNER_TEMP/gomods"
+          cat "$RUNNER_TEMP/gomods"
+          if [ -s "$RUNNER_TEMP/gomods" ]; then echo found=true; else echo found=false; fi >> "$GITHUB_OUTPUT"
+
+      # The newest Go 1.26 patch release, as the repositories build with, so
+      # govulncheck sees every standard-library fix that exists.
+      - name: Set up Go
+        id: go
+        if: ${{ steps.mods.outputs.found == 'true' }}
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26.x"
+          check-latest: true
+          cache-dependency-path: src/**/go.sum
+
+      - name: Cache the Go tools
+        if: ${{ steps.mods.outputs.found == 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/secscan/gobin
+          key: secscan-gobin-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('_scan/.github/security-scan/install.sh') }}
+
+      - name: Install gosec 2.30.0 and govulncheck 1.11.0
+        if: ${{ steps.mods.outputs.found == 'true' }}
+        run: |
+          SECSCAN_DL="$HOME/.cache/secscan/dl" SECSCAN_BIN="$HOME/.cache/secscan/gobin" \
+            _scan/.github/security-scan/install.sh gosec govulncheck
+          echo "$HOME/.cache/secscan/gobin" >> "$GITHUB_PATH"
+
+      - name: gosec
+        if: ${{ steps.mods.outputs.found == 'true' }}
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
+          report="$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py"
+          failed=0; files=()
+          while IFS= read -r m; do
+            tag=$(echo "${m#./}" | tr '/' '_'); [ "$tag" = . ] && tag=root
+            f="$out/gosec-$tag.sarif"
+            echo "::group::gosec $m"
+            rc=0; (cd "$m" && gosec -quiet -no-fail -fmt sarif -out "$f" ./...) || rc=$?
+            echo "::endgroup::"
+            if [ "$rc" != 0 ] || [ ! -f "$f" ]; then echo "::error::gosec could not scan $m (exit $rc)"; failed=1; continue; fi
+            python3 -I "$report" rebase "$m" "$f"
+            files+=("$f")
+          done < "$RUNNER_TEMP/gomods"
+          if [ "${#files[@]}" -gt 0 ]; then python3 -I "$report" sarif-gate gosec "${files[@]}" || failed=1; fi
+          exit "$failed"
+
+      - name: govulncheck
+        if: ${{ !cancelled() && steps.mods.outputs.found == 'true' }}
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
+          failed=0
+          while IFS= read -r m; do
+            tag=$(echo "${m#./}" | tr '/' '_'); [ "$tag" = . ] && tag=root
+            echo "::group::govulncheck $m"
+            rc=0; (cd "$m" && govulncheck ./...) || rc=$?
+            echo "::endgroup::"
+            case "$rc" in
+              0) ;;
+              3) echo "::error::govulncheck: reachable vulnerabilities in $m (listed in the log)"; failed=1 ;;
+              *) echo "::error::govulncheck could not scan $m (exit $rc)"; failed=1 ;;
+            esac
+            (cd "$m" && govulncheck -format sarif ./... > "$out/govulncheck-$tag.sarif") || true
+          done < "$RUNNER_TEMP/gomods"
+          if [ "$failed" = 0 ]; then echo "- **govulncheck** pass: no reachable vulnerability" >> "$GITHUB_STEP_SUMMARY"
+          else echo "- **govulncheck** FAIL: see the log" >> "$GITHUB_STEP_SUMMARY"; fi
+          exit "$failed"
+
+      - name: Upload SARIF
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-scan-go
+          path: ${{ runner.temp }}/sarif
+          if-no-files-found: ignore
+
+  python:
+    name: bandit, pip-audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+          persist-credentials: false
+
+      - name: Check out the scan scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: _scan
+          sparse-checkout: .github/security-scan
+          persist-credentials: false
+
+      - name: Find Python
+        id: py
+        working-directory: src
+        env:
+          EXTRA: ${{ inputs.pip_audit_requirements }}
+        run: |
+          git ls-files -z -- '*.py' | tr '\0' '\n' | grep -Ev '(^|/)(vendor|third_party|node_modules)/' > "$RUNNER_TEMP/pyfiles" || true
+          git ls-files -- '*.txt' | grep -E '(^|/)(requirements|constraints)[^/]*\.txt$' \
+            | grep -Ev '(^|/)(vendor|third_party|node_modules)/' > "$RUNNER_TEMP/reqs" || true
+          while IFS= read -r p; do
+            [ -n "$p" ] || continue
+            case "$p" in /*|*..*) echo "::error::pip_audit_requirements: $p is not a path inside the repository"; exit 1 ;; esac
+            [ -f "$p" ] || { echo "::error::pip_audit_requirements: $p does not exist"; exit 1; }
+            echo "$p" >> "$RUNNER_TEMP/reqs"
+          done <<< "$EXTRA"
+          sort -u -o "$RUNNER_TEMP/reqs" "$RUNNER_TEMP/reqs"
+          echo "Python files: $(wc -l < "$RUNNER_TEMP/pyfiles")"; echo "Requirements files:"; cat "$RUNNER_TEMP/reqs"
+          if [ -s "$RUNNER_TEMP/pyfiles" ] || [ -s "$RUNNER_TEMP/reqs" ]; then echo found=true; else echo found=false; fi >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        if: ${{ steps.py.outputs.found == 'true' }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: _scan/.github/security-scan/requirements.txt
+
+      - name: Install Bandit 1.9.4 and pip-audit 2.10.1
+        if: ${{ steps.py.outputs.found == 'true' }}
+        run: |
+          python -m venv "$RUNNER_TEMP/scanvenv"
+          "$RUNNER_TEMP/scanvenv/bin/pip" install --quiet --require-hashes --no-deps -r _scan/.github/security-scan/requirements.txt
+          echo "$RUNNER_TEMP/scanvenv/bin" >> "$GITHUB_PATH"
+
+      - name: Bandit
+        if: ${{ steps.py.outputs.found == 'true' }}
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
+          if [ ! -s "$RUNNER_TEMP/pyfiles" ]; then echo "No Python files."; exit 0; fi
+          # A .bandit file at the root is honoured.
+          rc=0
+          bandit -r . -x './.git,*/third_party/*,*/node_modules/*,*/vendor/*' -q -f sarif -o "$out/bandit.sarif" || rc=$?
+          if [ "$rc" != 0 ] && [ "$rc" != 1 ]; then echo "::error::bandit exited $rc"; exit 1; fi
+          python3 -I "$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py" sarif-gate bandit "$out/bandit.sarif"
+
+      - name: pip-audit
+        if: ${{ !cancelled() && steps.py.outputs.found == 'true' }}
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out" "$RUNNER_TEMP/pip-audit"
+          report="$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py"
+          if [ ! -s "$RUNNER_TEMP/reqs" ]; then echo "No requirements files."; exit 0; fi
+          failed=0; pairs=(); n=0
+          while IFS= read -r req; do
+            n=$((n + 1)); j="$RUNNER_TEMP/pip-audit/$n.json"
+            # A fully ==-pinned file is audited as written; any other is
+            # resolved first.
+            if python3 -I "$report" pinned "$req"; then mode=(--no-deps --disable-pip); else mode=(); fi
+            echo "::group::pip-audit $req ${mode[*]}"
+            rc=0; pip-audit -r "$req" "${mode[@]}" --progress-spinner off -f json -o "$j" || rc=$?
+            echo "::endgroup::"
+            if [ ! -s "$j" ]; then echo "::error::pip-audit could not audit $req (exit $rc)"; failed=1; continue; fi
+            pairs+=("$req=$j")
+          done < "$RUNNER_TEMP/reqs"
+          if [ "${#pairs[@]}" -gt 0 ]; then python3 -I "$report" pip-audit-gate "$out/pip-audit.sarif" "${pairs[@]}" || failed=1; fi
+          exit "$failed"
+
+      - name: Upload SARIF
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-scan-python
+          path: ${{ runner.temp }}/sarif
+          if-no-files-found: ignore
+
+  dependencies:
+    name: trivy, osv-scanner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+          persist-credentials: false
+
+      - name: Check out the scan scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: _scan
+          sparse-checkout: .github/security-scan
+          persist-credentials: false
+
+      - name: Cache the tool downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/secscan/dl
+          key: secscan-dl-deps-${{ hashFiles('_scan/.github/security-scan/install.sh') }}
+
+      - name: Install Trivy 0.77.0 and OSV-Scanner 2.8.0
+        run: |
+          SECSCAN_DL="$HOME/.cache/secscan/dl" SECSCAN_BIN="$RUNNER_TEMP/bin" \
+            _scan/.github/security-scan/install.sh trivy osv-scanner
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+        id: tools
+
+      # The advisory database changes every few hours; a day-old copy is
+      # refreshed by Trivy itself.
+      - name: Cache the Trivy database
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/trivy
+          key: secscan-trivy-db-${{ steps.tools.outputs.day }}
+          restore-keys: secscan-trivy-db-
+
+      - name: Trivy fs
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
+          ignore=(); [ -f .trivyignore.yaml ] && ignore=(--ignorefile .trivyignore.yaml)
+          trivy fs --scanners vuln --include-dev-deps "${ignore[@]}" \
+            --skip-dirs '**/node_modules' --skip-dirs '**/.git' \
+            --format json --output "$RUNNER_TEMP/trivy.json" .
+          trivy convert --format sarif --output "$out/trivy.sarif" "$RUNNER_TEMP/trivy.json"
+          python3 -I "$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py" trivy-gate "$RUNNER_TEMP/trivy.json"
+
+      - name: OSV-Scanner
+        if: ${{ !cancelled() }}
+        working-directory: src
+        env:
+          SECSCAN_SRC: ${{ github.workspace }}/src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
+          # osv-scanner.toml files are honoured where they sit. Exit 1 means
+          # advisories were found and 128 that there were no packages; the
+          # gate decides from the report.
+          rc=0; osv-scanner scan -r --format json --output-file "$RUNNER_TEMP/osv.json" . || rc=$?
+          case "$rc" in 0|1|128) ;; *) echo "::error::osv-scanner exited $rc"; exit 1 ;; esac
+          [ -f "$RUNNER_TEMP/osv.json" ] || echo '{}' > "$RUNNER_TEMP/osv.json"
+          osv-scanner scan -r --format sarif --output-file "$out/osv-scanner.sarif" . > /dev/null 2>&1 || true
+          python3 -I "$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py" osv-gate "$RUNNER_TEMP/osv.json"
+
+      - name: Upload SARIF
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-scan-dependencies
+          path: ${{ runner.temp }}/sarif
+          if-no-files-found: ignore
+
+  config:
+    name: checkov, hadolint, shellcheck, actionlint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+          persist-credentials: false
+
+      - name: Check out the scan scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: _scan
+          sparse-checkout: .github/security-scan
+          persist-credentials: false
+
+      - name: Cache the tool downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/secscan/dl
+          key: secscan-dl-config-${{ hashFiles('_scan/.github/security-scan/install.sh') }}
+
+      - name: Install hadolint 2.15.1, ShellCheck 0.11.0 and actionlint 1.7.12
+        run: |
+          SECSCAN_DL="$HOME/.cache/secscan/dl" SECSCAN_BIN="$RUNNER_TEMP/bin" \
+            _scan/.github/security-scan/install.sh hadolint shellcheck actionlint
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Checkov 3.4.15
+        working-directory: src
+        env:
+          SECSCAN_SRC: /src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"; chmod 0777 "$out"
+          rc=0
+          docker run --rm -v "$PWD:/src" -v "$out:/out" -w /src "$CHECKOV_IMAGE" \
+            -d . --framework dockerfile kubernetes github_actions --skip-download --quiet --compact \
+            -o cli -o sarif --output-file-path console,/out/checkov.sarif || rc=$?
+          gate=0; python3 -I "$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py" sarif-gate checkov "$out/checkov.sarif" || gate=1
+          if [ "$rc" != 0 ]; then echo "::error::checkov exited $rc (failed checks are listed above)"; exit 1; fi
+          exit "$gate"
+
+      - name: hadolint
+        if: ${{ !cancelled() }}
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
+          # shellcheck disable=SC2086 # PRUNE_FIND is a list of find primaries
+          mapfile -d '' files < <(find . \( $PRUNE_FIND \) -prune -o \
+            \( -name Dockerfile -o -name 'Dockerfile.*' -o -name '*.Dockerfile' \) ! -name '*.dockerignore' -type f -print0 | sort -z)
+          if [ "${#files[@]}" = 0 ]; then echo "No Dockerfiles."; exit 0; fi
+          printf '%s\n' "${files[@]}"
+          # A .hadolint.yaml at the root is honoured.
+          rc=0; hadolint --no-fail -f sarif "${files[@]}" > "$out/hadolint.sarif" || rc=$?
+          if [ "$rc" != 0 ]; then echo "::error::hadolint exited $rc"; exit 1; fi
+          python3 -I "$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py" sarif-gate hadolint "$out/hadolint.sarif"
+
+      - name: ShellCheck
+        if: ${{ !cancelled() }}
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
+          report="$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py"
+          # shellcheck disable=SC2086 # PRUNE_FIND is a list of find primaries
+          mapfile -d '' files < <(find . \( $PRUNE_FIND \) -prune -o -name '*.sh' -type f -print0 | sort -z)
+          if [ "${#files[@]}" = 0 ]; then echo "No shell scripts."; exit 0; fi
+          echo "${#files[@]} scripts"
+          # Every level is recorded; warning and error fail the gate.
+          rc=0; shellcheck --norc -S style -f json1 "${files[@]}" > "$RUNNER_TEMP/shellcheck.json" || rc=$?
+          if [ "$rc" != 0 ] && [ "$rc" != 1 ]; then echo "::error::shellcheck exited $rc"; exit 1; fi
+          python3 -I "$report" shellcheck-sarif "$RUNNER_TEMP/shellcheck.json" "$out/shellcheck.sarif"
+          python3 -I "$report" sarif-gate shellcheck "$out/shellcheck.sarif"
+
+      - name: actionlint
+        if: ${{ !cancelled() }}
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
+          report="$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py"
+          if [ ! -d .github/workflows ]; then echo "No workflows."; exit 0; fi
+          # ShellCheck 0.11.0, on PATH, checks every run: script.
+          rc=0; actionlint -format '{{json .}}' > "$RUNNER_TEMP/actionlint.json" || rc=$?
+          if [ "$rc" != 0 ] && [ "$rc" != 1 ]; then echo "::error::actionlint exited $rc"; exit 1; fi
+          python3 -I "$report" actionlint-sarif "$RUNNER_TEMP/actionlint.json" "$out/actionlint.sarif"
+          python3 -I "$report" sarif-gate actionlint "$out/actionlint.sarif"
+
+      - name: Upload SARIF
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-scan-config
+          path: ${{ runner.temp }}/sarif
+          if-no-files-found: ignore
+
+  secrets:
+    name: gitleaks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+          persist-credentials: false
+          # The whole history for a scheduled (or requested) history scan.
+          fetch-depth: ${{ (github.event_name == 'schedule' || inputs.full_history) && '0' || '1' }}
+
+      - name: Check out the scan scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: _scan
+          sparse-checkout: .github/security-scan
+          persist-credentials: false
+
+      - name: Cache the tool downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/secscan/dl
+          key: secscan-dl-secrets-${{ hashFiles('_scan/.github/security-scan/install.sh') }}
+
+      - name: Install gitleaks 8.30.1
+        run: |
+          SECSCAN_DL="$HOME/.cache/secscan/dl" SECSCAN_BIN="$RUNNER_TEMP/bin" \
+            _scan/.github/security-scan/install.sh gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: gitleaks, working tree
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
+          # .gitleaks.toml and .gitleaksignore at the root are honoured.
+          rc=0; gitleaks dir . --redact --no-banner --exit-code 2 \
+            --report-format sarif --report-path "$out/gitleaks-tree.sarif" || rc=$?
+          if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then echo "::error::gitleaks exited $rc"; exit 1; fi
+          python3 -I "$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py" sarif-gate gitleaks-tree "$out/gitleaks-tree.sarif"
+
+      - name: gitleaks, full history
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.full_history) }}
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
+          rc=0; gitleaks git . --redact --no-banner --exit-code 2 \
+            --report-format sarif --report-path "$out/gitleaks-history.sarif" || rc=$?
+          if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then echo "::error::gitleaks exited $rc"; exit 1; fi
+          python3 -I "$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py" sarif-gate gitleaks-history "$out/gitleaks-history.sarif"
+
+      - name: Upload SARIF
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-scan-secrets
+          path: ${{ runner.temp }}/sarif
+          if-no-files-found: ignore

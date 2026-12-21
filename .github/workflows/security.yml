@@ -1,0 +1,25 @@
+# This repository's own security gate: security-scan.yml, the reusable
+# workflow every Artio repository calls, run on this repository's files
+# (without the submodules, which each run it themselves). Called by path, so
+# a change to the scan is proved here before callers pin it.
+
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  security-scan:
+    uses: ./.github/workflows/security-scan.yml
