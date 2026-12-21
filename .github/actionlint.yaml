@@ -1,0 +1,9 @@
+# actionlint 1.7.12, the version the security scan pins, predates the
+# job.workflow_repository and job.workflow_sha context properties GitHub
+# documents for reusable workflows. security-scan.yml uses them to check out
+# its own scripts at the commit the caller pinned; only that message, only in
+# that file, is ignored.
+paths:
+  .github/workflows/security-scan.yml:
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined in object type'

@@ -40,6 +40,20 @@ and the other test rigs, which use demonstration passwords and certificates on
 purpose; this repository's `index.html` page; and findings that need an
 attacker who already controls the host or the account that runs a part.
 
+## Security scanning in CI
+
+Every Artio repository runs the same security scan as a gate on each pull
+request, on each push to `main` and weekly:
+[`.github/workflows/security-scan.yml`](.github/workflows/security-scan.yml)
+in this repository, which each one calls pinned by commit. It runs Semgrep,
+gosec, govulncheck, Bandit, pip-audit, Trivy, OSV-Scanner, Checkov, hadolint,
+ShellCheck, actionlint and gitleaks (the full git history on the weekly run),
+each at a pinned version and checksum. The pull request fails on any code or
+configuration finding at medium severity or above that is not suppressed with
+a stated reason, any dependency advisory at medium or above that has a fixed
+release, and any reachable Go vulnerability. Every tool's SARIF report is kept
+with the run.
+
 ## Audits so far
 
 Security testing of Artio so far has been internal only: our own reviews and
