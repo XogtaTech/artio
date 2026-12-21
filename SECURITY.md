@@ -54,6 +54,15 @@ a stated reason, any dependency advisory at medium or above that has a fixed
 release, and any reachable Go vulnerability. Every tool's SARIF report is kept
 with the run.
 
+From Artio 1.0.0 SP1 (`v1.0.0.100`), the scan blocks the merge, not only the
+check: `main` in every Artio repository is a protected branch whose required
+checks are the six security-scan jobs and `ci-required` (the repository's whole
+CI, which always reports, so a documentation-only change is not held up).
+Administrators are held to the same checks, and force-pushes and deletions of
+`main` are refused. Every SP1 release commit was merged under these rules. Earlier
+releases ran the same scans on every pull request but did not enforce them on
+merge.
+
 ## Audits so far
 
 Security testing of Artio so far has been internal only: our own reviews and
