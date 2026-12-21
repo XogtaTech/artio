@@ -7,7 +7,8 @@ not suppressed fails the job; a low finding is listed in the job summary and
 the SARIF, and does not fail. In SARIF terms, level "error" (high or critical)
 and "warning" (medium) fail; "note" and "none" (low, info, style) do not. A
 result with no level takes its rule's default level, and "warning" when the
-rule has none, as the SARIF specification says.
+rule has none, as the SARIF specification says. A rule tagged with a
+severity (LOW, MEDIUM, HIGH, CRITICAL), as gosec's are, is gated by that tag.
 
 Dependency advisories (Trivy, OSV-Scanner, pip-audit) fail when a fixed
 version exists and the severity is medium or above, or unknown: an advisory
@@ -31,6 +32,7 @@ import re
 import sys
 
 FAIL_LEVELS = {"error", "warning"}
+SEVERITY_TAGS = [("CRITICAL", "error"), ("HIGH", "error"), ("MEDIUM", "warning"), ("LOW", "note")]
 MEDIUM_UP = {"CRITICAL", "HIGH", "MEDIUM", "UNKNOWN", ""}
 MAX_ANNOTATIONS = 50
 
@@ -96,10 +98,17 @@ def sarif_findings(path):
                 continue
             if any(s.get("status", "accepted") == "accepted" for s in res.get("suppressions") or []):
                 continue
+            rule = rules.get(res.get("ruleId")) or {}
             level = res.get("level")
             if not level:
-                rule = rules.get(res.get("ruleId")) or {}
                 level = (rule.get("defaultConfiguration") or {}).get("level", "warning")
+            # gosec states the severity as a rule tag and maps LOW to SARIF
+            # "warning" and MEDIUM to "error"; the tag decides.
+            tags = {str(t).upper() for t in (rule.get("properties") or {}).get("tags") or []}
+            for sev, lvl in SEVERITY_TAGS:
+                if sev in tags:
+                    level = lvl
+                    break
             uri, line = location(res)
             msg = (res.get("message") or {}).get("text", "")
             out.append((level, res.get("ruleId", ""), uri, line, msg))
