@@ -167,12 +167,24 @@ jobs:
           done
           grep -q '^  every step passed' <<<"$(docker logs artio-demo 2>&1)"
 
+      # Every step's own log, the Orchestra agent's log of each job, Artio
+      # Orchestra's service logs and the last lines of every container the
+      # estate ran inside the demo's engine. Copied to names without a
+      # leading dot: upload-artifact leaves hidden files out.
       - name: Keep the run's logs
         if: always()
         run: |
-          mkdir -p run-logs
-          docker cp artio-demo:/artio/artio-ingest/deploy/platform-demo/.run-all run-logs/ 2>/dev/null || true
+          mkdir -p run-logs/containers
+          D=/artio/artio-ingest/deploy/platform-demo
+          docker cp "artio-demo:$D/.run-all" run-logs/run-all || echo "no step logs in the container"
+          docker cp "artio-demo:$D/.state/artio-orchestra/agent-logs" run-logs/agent-logs || echo "no agent logs in the container"
+          docker cp "artio-demo:$D/.state/artio-orchestra/logs" run-logs/orchestra-logs || echo "no Orchestra logs in the container"
           docker logs artio-demo > run-logs/container.log 2>&1 || true
+          for c in $(docker exec artio-demo docker ps -a --format '{{.Names}}' || true); do
+            case $c in *[!A-Za-z0-9_.-]*) continue ;; esac
+            docker exec artio-demo docker logs --tail 3000 "$c" > "run-logs/containers/$c.log" 2>&1 || true
+          done
+          docker exec artio-demo docker ps -a > run-logs/containers/ps.txt 2>&1 || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
