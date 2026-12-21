@@ -67,7 +67,7 @@ the walls, not only at the edge.
 | Run the whole platform on one machine | [Run the demo](#run-the-demo) below: what a run involves, the quickest run (about 15 minutes), and how to choose what runs |
 | Read a source Artio does not have yet | [Add your own source](#add-your-own-source) below |
 | Read or write mainframe files without the platform | `mainframeconv/` (a command-line converter) or `mainframego/` (the Go library) |
-| Build or change one part | That part's own `README.md`; each repository has its own `ci/check.sh`, the gate its CI runs (in a clone; the full-source download leaves CI out) |
+| Build or change one part | That part's own `README.md`; each repository has its own `ci/check.sh`, the gate its CI runs (in a clone; the full-source download leaves CI out); its README or CONTRIBUTING says what it needs from the network (Go modules, and PyPI, npm or chart packages where it has them) and how to run it air-gapped |
 
 ## Get everything
 
