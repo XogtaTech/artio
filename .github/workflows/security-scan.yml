@@ -172,7 +172,8 @@ jobs:
             tag=$(echo "${m#./}" | tr '/' '_'); [ "$tag" = . ] && tag=root
             f="$out/gosec-$tag.sarif"
             echo "::group::gosec $m"
-            rc=0; (cd "$m" && gosec -quiet -no-fail -fmt sarif -out "$f" ./...) || rc=$?
+            # Not -quiet: with it gosec writes no report when it finds nothing.
+            rc=0; (cd "$m" && gosec -no-fail -fmt sarif -out "$f" ./...) || rc=$?
             echo "::endgroup::"
             if [ "$rc" != 0 ] || [ ! -f "$f" ]; then echo "::error::gosec could not scan $m (exit $rc)"; failed=1; continue; fi
             python3 -I "$report" rebase "$m" "$f"
@@ -355,7 +356,10 @@ jobs:
         run: |
           out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
           ignore=(); [ -f .trivyignore.yaml ] && ignore=(--ignorefile .trivyignore.yaml)
-          trivy fs --scanners vuln --include-dev-deps "${ignore[@]}" \
+          # --offline-scan as in the scan method: manifests are read as
+          # written, without fetching parent POMs and BOMs from Maven Central
+          # (which rate-limits CI runners).
+          trivy fs --scanners vuln --include-dev-deps --offline-scan "${ignore[@]}" \
             --skip-dirs '**/node_modules' --skip-dirs '**/.git' \
             --format json --output "$RUNNER_TEMP/trivy.json" .
           trivy convert --format sarif --output "$out/trivy.sarif" "$RUNNER_TEMP/trivy.json"
@@ -370,10 +374,19 @@ jobs:
           out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
           # osv-scanner.toml files are honoured where they sit. Exit 1 means
           # advisories were found and 128 that there were no packages; the
-          # gate decides from the report.
+          # gate decides from the report. Exit 127 with a report written
+          # means a manifest's transitive dependencies could not be resolved
+          # (an unpublished in-repository module, for one): its direct
+          # dependencies are still in the report, and the log names it.
           rc=0; osv-scanner scan -r --format json --output-file "$RUNNER_TEMP/osv.json" . || rc=$?
-          case "$rc" in 0|1|128) ;; *) echo "::error::osv-scanner exited $rc"; exit 1 ;; esac
-          [ -f "$RUNNER_TEMP/osv.json" ] || echo '{}' > "$RUNNER_TEMP/osv.json"
+          case "$rc" in
+            0|1) ;;
+            128) echo '{}' > "$RUNNER_TEMP/osv.json" ;;
+            127) if python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))["results"]' "$RUNNER_TEMP/osv.json" 2>/dev/null; then
+                   echo "::warning::osv-scanner could not resolve some transitive dependencies (see the log); direct dependencies were scanned"
+                 else echo "::error::osv-scanner exited 127 without a report"; exit 1; fi ;;
+            *) echo "::error::osv-scanner exited $rc"; exit 1 ;;
+          esac
           osv-scanner scan -r --format sarif --output-file "$out/osv-scanner.sarif" . > /dev/null 2>&1 || true
           python3 -I "$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py" osv-gate "$RUNNER_TEMP/osv.json"
 
