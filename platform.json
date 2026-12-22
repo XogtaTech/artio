@@ -6,9 +6,9 @@
     {
       "path": "artio-connect",
       "repository": "artio-connect",
-      "tag": "v1.5.0",
-      "version": "1.5.0",
-      "commit": "2147cefb6d66f7527367d879b0145c79ba9c5b59"
+      "tag": "v1.6.0",
+      "version": "1.6.0",
+      "commit": "c76e30e1e2cea08fe167d130d2b2db0d0ca3f71d"
     },
     {
       "path": "artio-connector-mongodb",
@@ -34,9 +34,9 @@
     {
       "path": "artio-etl",
       "repository": "artio-etl",
-      "tag": "v1.7.2",
-      "version": "1.7.2",
-      "commit": "36e15e24b22dd1ce0dd6abb37678e148b8a85ee8"
+      "tag": "v1.7.3",
+      "version": "1.7.3",
+      "commit": "9a30f01b5023fc35f5f19bf75d45b7549d645339"
     },
     {
       "path": "artio-hana",
@@ -48,9 +48,9 @@
     {
       "path": "artio-ingest",
       "repository": "artio-ingest",
-      "tag": "v1.9.2",
-      "version": "1.9.2",
-      "commit": "4e0ec9e4e57b03eb515c6c3f0f741de57a3e7f86"
+      "tag": "v1.10.0",
+      "version": "1.10.0",
+      "commit": "a316338f144072fdf65a52d94a492bf9d7fba8e7"
     },
     {
       "path": "artio-keyring",
