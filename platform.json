@@ -1,98 +1,98 @@
 {
   "platform": "1.0.0",
-  "service_pack": 0,
-  "build": 1,
+  "service_pack": 100,
+  "build": 2,
   "components": [
     {
       "path": "artio-connect",
       "repository": "artio-connect",
-      "tag": "v1.3.0",
-      "version": "1.3.0",
-      "commit": "0fe84a032727e75d0eedf6ff27823b3a9237bb97"
+      "tag": "v1.6.2",
+      "version": "1.6.2",
+      "commit": "cdd1257abb30e446882ad026e00b0e7db7a2d318"
     },
     {
       "path": "artio-connector-mongodb",
       "repository": "artio-connector-mongodb",
-      "tag": "v0.4.0",
-      "version": "0.4.0",
-      "commit": "8546979f45037f29e019b5086ecb40c5a7817563"
+      "tag": "v0.6.0",
+      "version": "0.6.0",
+      "commit": "be84e39945019cc24e2014e047368ec722ae9fe2"
     },
     {
       "path": "artio-custody",
       "repository": "artio-custody",
-      "tag": "v1.4.0",
-      "version": "1.4.0",
-      "commit": "815f24293451c8bd59317ac4a7d0f0442f8a14de"
+      "tag": "v1.6.4",
+      "version": "1.6.4",
+      "commit": "9f9b24fa8de80592c01d96fa6cf78a2e39a79e07"
     },
     {
       "path": "artio-dr",
       "repository": "artio-dr",
-      "tag": "v1.4.0",
-      "version": "1.4.0",
-      "commit": "08827011ad07d16c05799d061fb12545d7e9fe08"
+      "tag": "v1.6.1",
+      "version": "1.6.1",
+      "commit": "f35473651dee405cf5387c5664dd1841399398c7"
     },
     {
       "path": "artio-etl",
       "repository": "artio-etl",
-      "tag": "v1.5.0",
-      "version": "1.5.0",
-      "commit": "8f5ea54ebe6f49be209519da4f4364edbf808356"
+      "tag": "v1.7.4",
+      "version": "1.7.4",
+      "commit": "a80b6d1c1aa9c0c964d55a89aeab833cc92d941f"
     },
     {
       "path": "artio-hana",
       "repository": "artio-hana",
-      "tag": "v0.2.1",
-      "version": "0.2.1",
-      "commit": "31b9c7762fae87c01cbe443e64686095d6e634b0"
+      "tag": "v0.3.0",
+      "version": "0.3.0",
+      "commit": "75a4040a19e2064f97b0117b105345b68373a405"
     },
     {
       "path": "artio-ingest",
       "repository": "artio-ingest",
-      "tag": "v1.7.1",
-      "version": "1.7.1",
-      "commit": "83ccb452facb963bfab8d471ff03448ceb97134b"
+      "tag": "v1.10.2",
+      "version": "1.10.2",
+      "commit": "f76ebad93a5b9b940d8129ae1c9b03d9d453ee50"
     },
     {
       "path": "artio-keyring",
       "repository": "artio-keyring",
-      "tag": "v1.4.0",
-      "version": "1.4.0",
-      "commit": "ff7178645938d02055e74dae1a5e9a2c959cd150"
+      "tag": "v1.6.4",
+      "version": "1.6.4",
+      "commit": "76a71680b7339ac8940640dbf2187d6356bdc4ea"
     },
     {
       "path": "artio-orchestra",
       "repository": "artio-orchestra",
-      "tag": "v1.4.0",
-      "version": "1.4.0",
-      "commit": "f7201fa288b8aee4bfcd79c501f862a1c4a79283"
+      "tag": "v1.6.5",
+      "version": "1.6.5",
+      "commit": "09ab84ef08180921cdc6c52e9a212325dc526a99"
     },
     {
       "path": "avroguard",
       "repository": "avroguard",
-      "tag": "v0.1.0",
-      "version": "0.1.0",
-      "commit": "25fa400ff47c9cb152ec87fc368595ee4ba180e0"
+      "tag": "v0.2.1",
+      "version": "0.2.1",
+      "commit": "38154b4c48aec0c3fe0482edd5aff4abcc5a7460"
     },
     {
       "path": "mainframeconv",
       "repository": "mainframeconv",
-      "tag": "v1.3.0",
-      "version": "1.3.0",
-      "commit": "214b276a13d997b45fc0a2acb33e6bc67727054d"
+      "tag": "v1.5.1",
+      "version": "1.5.1",
+      "commit": "8c530f4e4c1f56cc0dd706969fa3abdbc1fd4f4e"
     },
     {
       "path": "mainframego",
       "repository": "gomainframe",
-      "tag": "v1.4.0",
-      "version": "1.4.0",
-      "commit": "21ea1b1100681d25b1c12a4d0a7877194a1f48ef"
+      "tag": "v1.5.0",
+      "version": "1.5.0",
+      "commit": "433daf1aa94b9f915fd71f2bdfc51d3539e2f5ee"
     },
     {
       "path": "thriftsasl",
       "repository": "thriftsasl",
-      "tag": "v1.0.1",
-      "version": "1.0.1",
-      "commit": "87979a4f054be49d1aff6af3130d0393de9f785e"
+      "tag": "v1.1.0",
+      "version": "1.1.0",
+      "commit": "fd2f8753efb898f5779ae46d76f7e24e4610d32d"
     }
   ]
 }

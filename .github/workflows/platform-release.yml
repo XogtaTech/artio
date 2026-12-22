@@ -434,6 +434,22 @@ jobs:
             release-assets.sha256
           if-no-files-found: error
 
+  # The one check branch protection requires of this workflow. It always
+  # reports, so a pull request that builds nothing (a README, the platform
+  # page) is not held up; it fails if any job it waits on failed or was
+  # cancelled.
+  ci-required:
+    needs: [plan, estate, dr, bundle, assemble]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every job passed or had nothing to do
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
+
   publish:
     needs: [plan, assemble]
     if: needs.plan.outputs.publish == 'true'
