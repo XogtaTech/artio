@@ -57,11 +57,22 @@ with the run.
 From Artio 1.0.0 SP1 (`v1.0.0.100`), the scan blocks the merge, not only the
 check: `main` in every Artio repository is a protected branch whose required
 checks are the six security-scan jobs and `ci-required` (the repository's whole
-CI, which always reports, so a documentation-only change is not held up).
-Administrators are held to the same checks, and force-pushes and deletions of
-`main` are refused. Every SP1 release commit was merged under these rules. Earlier
+CI, which always reports, so a documentation-only change is not held up). In
+this platform repository `demo-required` (the demo image built and its demo
+run, on x86-64 and Arm) is required as well. Artio's Avro fork
+(`github.com/xogtatech/avro/v2`) is held to its six security-scan jobs and its
+whole build and test matrix. Administrators are held to the same checks, and
+force-pushes and deletions of `main` are refused. Every SP1 component release
+was merged under these rules. Earlier
 releases ran the same scans on every pull request but did not enforce them on
 merge.
+
+The rule is visible from outside: every pull request lists its required checks,
+and one that fails a scan cannot be merged. thriftsasl
+[#9](https://github.com/xogtatech/thriftsasl/pull/9) is the test of it: its
+whole CI passed, two scans failed, GitHub held it as blocked, and it was closed
+unmerged. The SP1 release notes carry each repository's required checks as read
+from GitHub's branch-protection settings when SP1 was cut.
 
 ## Audits so far
 

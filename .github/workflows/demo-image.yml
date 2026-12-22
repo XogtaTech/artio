@@ -33,11 +33,12 @@
 
 name: demo-image
 
-# A change to Markdown alone builds no image. Path filters do not apply to tag
+# A change to Markdown alone builds no image: on a push the path filter skips
+# it, and on a pull request the plan finds the image for these pins exists
+# already (so demo-required still reports). Path filters do not apply to tag
 # pushes, so every release tag still builds and publishes.
 on:
   pull_request:
-    paths: ["**", "!**.md"]
   push:
     branches: [main]
     tags: ['v*']
@@ -254,3 +255,17 @@ jobs:
           BUILT: ${{ needs.plan.outputs.build }}
           PLATFORM: ${{ needs.plan.outputs.platform }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The one check branch protection requires of this workflow: it always
+  # reports, and fails if the plan or a build failed or was cancelled.
+  demo-required:
+    needs: [plan, build]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every job passed or had nothing to do
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac

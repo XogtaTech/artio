@@ -6,9 +6,9 @@
     {
       "path": "artio-connect",
       "repository": "artio-connect",
-      "tag": "v1.6.0",
-      "version": "1.6.0",
-      "commit": "c76e30e1e2cea08fe167d130d2b2db0d0ca3f71d"
+      "tag": "v1.6.2",
+      "version": "1.6.2",
+      "commit": "cdd1257abb30e446882ad026e00b0e7db7a2d318"
     },
     {
       "path": "artio-connector-mongodb",
@@ -20,23 +20,23 @@
     {
       "path": "artio-custody",
       "repository": "artio-custody",
-      "tag": "v1.6.2",
-      "version": "1.6.2",
-      "commit": "13270179962fefb6238fe891499a8725484a1e74"
+      "tag": "v1.6.4",
+      "version": "1.6.4",
+      "commit": "9f9b24fa8de80592c01d96fa6cf78a2e39a79e07"
     },
     {
       "path": "artio-dr",
       "repository": "artio-dr",
-      "tag": "v1.6.0",
-      "version": "1.6.0",
-      "commit": "ede0b1cbfa9d4c78ad748f468b9166ae6b54bacc"
+      "tag": "v1.6.1",
+      "version": "1.6.1",
+      "commit": "f35473651dee405cf5387c5664dd1841399398c7"
     },
     {
       "path": "artio-etl",
       "repository": "artio-etl",
-      "tag": "v1.7.3",
-      "version": "1.7.3",
-      "commit": "9a30f01b5023fc35f5f19bf75d45b7549d645339"
+      "tag": "v1.7.4",
+      "version": "1.7.4",
+      "commit": "a80b6d1c1aa9c0c964d55a89aeab833cc92d941f"
     },
     {
       "path": "artio-hana",
@@ -48,37 +48,37 @@
     {
       "path": "artio-ingest",
       "repository": "artio-ingest",
-      "tag": "v1.10.0",
-      "version": "1.10.0",
-      "commit": "a316338f144072fdf65a52d94a492bf9d7fba8e7"
+      "tag": "v1.10.2",
+      "version": "1.10.2",
+      "commit": "f76ebad93a5b9b940d8129ae1c9b03d9d453ee50"
     },
     {
       "path": "artio-keyring",
       "repository": "artio-keyring",
-      "tag": "v1.6.2",
-      "version": "1.6.2",
-      "commit": "8083c8fde939a6a5a69c8a0c0ee02331159c53e5"
+      "tag": "v1.6.4",
+      "version": "1.6.4",
+      "commit": "76a71680b7339ac8940640dbf2187d6356bdc4ea"
     },
     {
       "path": "artio-orchestra",
       "repository": "artio-orchestra",
-      "tag": "v1.6.3",
-      "version": "1.6.3",
-      "commit": "7e7cc06598f38b2e6032a68db338d04d0c4b83b0"
+      "tag": "v1.6.5",
+      "version": "1.6.5",
+      "commit": "09ab84ef08180921cdc6c52e9a212325dc526a99"
     },
     {
       "path": "avroguard",
       "repository": "avroguard",
-      "tag": "v0.2.0",
-      "version": "0.2.0",
-      "commit": "c19465f83991cc7ff71b55a417ffa9bd1e64317c"
+      "tag": "v0.2.1",
+      "version": "0.2.1",
+      "commit": "38154b4c48aec0c3fe0482edd5aff4abcc5a7460"
     },
     {
       "path": "mainframeconv",
       "repository": "mainframeconv",
-      "tag": "v1.5.0",
-      "version": "1.5.0",
-      "commit": "f8108565b54ac6514d6e792f0890bdbaaf2cc3e7"
+      "tag": "v1.5.1",
+      "version": "1.5.1",
+      "commit": "8c530f4e4c1f56cc0dd706969fa3abdbc1fd4f4e"
     },
     {
       "path": "mainframego",

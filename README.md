@@ -85,25 +85,22 @@ platform demo expects: it runs every part together. Building does not need
 it. Each repository builds on its own, with its sibling modules required by
 version, and most commands install from their module path:
 
-    go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.7.3
+    go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.7.4
     go install github.com/xogtatech/artio-ingest/artio-run/cmd/artio-run@v1.8.1
+    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@v1.8.2
+    go install github.com/xogtatech/artio-ingest/artio-decode/cmd/artio-decode@v1.3.3
+    go install github.com/xogtatech/mainframeconv/cmd/mainframeconv@v1.5.1
 
 (Go 1.26 or later; `go` fetches the toolchain a module asks for.) The
-commands that read Avro — artio-extract and artio-decode, mainframeconv and
-artio-custody's fileio — select the XogtaTech fork of hamba/avro (it carries
-GO-2026-5046/5047/5048) with a `replace` in their `go.mod`, which
-`go install <path>@<version>` refuses; install them from a checkout of the
-release, which honours it:
-
-    git clone --branch v1.10.0 --depth 1 https://github.com/xogtatech/artio-ingest
-    cd artio-ingest/artio-extract && go install ./cmd/artio-extract
-
-    git clone --branch v1.5.0 --depth 1 https://github.com/xogtatech/mainframeconv
-    cd mainframeconv && go install ./cmd/mainframeconv
+commands that read Avro (artio-extract and artio-decode, mainframeconv,
+artio-dr's artio-drd and artio-custody's fileio) decode it with Artio's fork
+of hamba/avro, which carries the fixes for GO-2026-5046/5047/5048 under its own
+module path, `github.com/xogtatech/avro/v2` (v2.32.0), so every one of them
+installs by version as above.
 
 A command's module has a version of its own, which moves only when that
-module changes: artio-ingest v1.10.0 ships artio-extract v1.8.0, artio-run
-v1.8.1, artio-load v1.6.1, artio-ship v1.6.0 and artio-decode v1.3.2, and
+module changes: artio-ingest v1.10.2 ships artio-extract v1.8.2, artio-run
+v1.8.1, artio-load v1.6.1, artio-ship v1.6.0 and artio-decode v1.3.3, and
 its CHANGELOG lists the module versions in each release.
 
 Already cloned without them:
@@ -121,17 +118,17 @@ To move every part to its newest `main`:
 
 | Part | Release | Version in this platform |
 |---|---|---|
-| `artio-connect/` | [v1.6.0](https://github.com/xogtatech/artio-connect/releases/tag/v1.6.0) | `1.6.0.1.0.0.100-2` |
+| `artio-connect/` | [v1.6.2](https://github.com/xogtatech/artio-connect/releases/tag/v1.6.2) | `1.6.2.1.0.0.100-2` |
 | `artio-connector-mongodb/` | [v0.6.0](https://github.com/xogtatech/artio-connector-mongodb/releases/tag/v0.6.0) | `0.6.0.1.0.0.100-2` |
-| `artio-custody/` | [v1.6.2](https://github.com/xogtatech/artio-custody/releases/tag/v1.6.2) | `1.6.2.1.0.0.100-2` |
-| `artio-dr/` | [v1.6.0](https://github.com/xogtatech/artio-dr/releases/tag/v1.6.0) | `1.6.0.1.0.0.100-2` |
-| `artio-etl/` | [v1.7.3](https://github.com/xogtatech/artio-etl/releases/tag/v1.7.3) | `1.7.3.1.0.0.100-2` |
+| `artio-custody/` | [v1.6.4](https://github.com/xogtatech/artio-custody/releases/tag/v1.6.4) | `1.6.4.1.0.0.100-2` |
+| `artio-dr/` | [v1.6.1](https://github.com/xogtatech/artio-dr/releases/tag/v1.6.1) | `1.6.1.1.0.0.100-2` |
+| `artio-etl/` | [v1.7.4](https://github.com/xogtatech/artio-etl/releases/tag/v1.7.4) | `1.7.4.1.0.0.100-2` |
 | `artio-hana/` | [v0.3.0](https://github.com/xogtatech/artio-hana/releases/tag/v0.3.0) | `0.3.0.1.0.0.100-2` |
-| `artio-ingest/` | [v1.10.0](https://github.com/xogtatech/artio-ingest/releases/tag/v1.10.0) | `1.10.0.1.0.0.100-2` |
-| `artio-keyring/` | [v1.6.2](https://github.com/xogtatech/artio-keyring/releases/tag/v1.6.2) | `1.6.2.1.0.0.100-2` |
-| `artio-orchestra/` | [v1.6.3](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.6.3) | `1.6.3.1.0.0.100-2` |
-| `avroguard/` | [v0.2.0](https://github.com/xogtatech/avroguard/releases/tag/v0.2.0) | `0.2.0.1.0.0.100-2` |
-| `mainframeconv/` | [v1.5.0](https://github.com/xogtatech/mainframeconv/releases/tag/v1.5.0) | `1.5.0.1.0.0.100-2` |
+| `artio-ingest/` | [v1.10.2](https://github.com/xogtatech/artio-ingest/releases/tag/v1.10.2) | `1.10.2.1.0.0.100-2` |
+| `artio-keyring/` | [v1.6.4](https://github.com/xogtatech/artio-keyring/releases/tag/v1.6.4) | `1.6.4.1.0.0.100-2` |
+| `artio-orchestra/` | [v1.6.5](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.6.5) | `1.6.5.1.0.0.100-2` |
+| `avroguard/` | [v0.2.1](https://github.com/xogtatech/avroguard/releases/tag/v0.2.1) | `0.2.1.1.0.0.100-2` |
+| `mainframeconv/` | [v1.5.1](https://github.com/xogtatech/mainframeconv/releases/tag/v1.5.1) | `1.5.1.1.0.0.100-2` |
 | `mainframego/` | [v1.5.0](https://github.com/xogtatech/gomainframe/releases/tag/v1.5.0) | `1.5.0.1.0.0.100-2` |
 | `thriftsasl/` | [v1.1.0](https://github.com/xogtatech/thriftsasl/releases/tag/v1.1.0) | `1.1.0.1.0.0.100-2` |
 <!-- platform-release:end -->
@@ -182,11 +179,11 @@ What is true today, in two words used the same way in every part:
   artio-etl, the authoring UI and API (dev-phase), and the AIX builds.
 
 Every part has a tagged release, and this repository pins each submodule to
-it. Platform core (BSL 1.1): artio-ingest v1.10.0, artio-etl v1.7.3,
-artio-orchestra v1.6.3, artio-custody v1.6.2, artio-keyring v1.6.2 and
-artio-dr v1.6.0. Apache-2.0 libraries and connectors: artio-connect v1.6.0,
+it. Platform core (BSL 1.1): artio-ingest v1.10.2, artio-etl v1.7.4,
+artio-orchestra v1.6.5, artio-custody v1.6.4, artio-keyring v1.6.4 and
+artio-dr v1.6.1. Apache-2.0 libraries and connectors: artio-connect v1.6.2,
 artio-hana v0.3.0, artio-connector-mongodb v0.6.0, gomainframe v1.5.0,
-mainframeconv v1.5.0, thriftsasl v1.1.0 and avroguard v0.2.0.
+mainframeconv v1.5.1, thriftsasl v1.1.0 and avroguard v0.2.1.
 
 ## Supported platforms
 
@@ -246,19 +243,19 @@ retried automatically. The decision is artio-etl's
 
 | Path | Repository | What it is | Release | Licence |
 |---|---|---|---|---|
-| `artio-ingest/` | [artio-ingest](https://github.com/xogtatech/artio-ingest) | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | [v1.10.0](https://github.com/xogtatech/artio-ingest/releases/tag/v1.10.0) | BSL 1.1 |
-| `artio-etl/` | [artio-etl](https://github.com/xogtatech/artio-etl) | The Go transform engine, and the PySpark engine that runs the same pipeline document | [v1.7.3](https://github.com/xogtatech/artio-etl/releases/tag/v1.7.3) | BSL 1.1 |
-| `artio-orchestra/` | [artio-orchestra](https://github.com/xogtatech/artio-orchestra) | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | [v1.6.3](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.6.3) | BSL 1.1 |
-| `artio-custody/` | [artio-custody](https://github.com/xogtatech/artio-custody) | Card tokenisation vault: random tokens with no mathematical link to the card number | [v1.6.2](https://github.com/xogtatech/artio-custody/releases/tag/v1.6.2) | BSL 1.1 |
-| `artio-keyring/` | [artio-keyring](https://github.com/xogtatech/artio-keyring) | A data key per person, and erasure by destroying it | [v1.6.2](https://github.com/xogtatech/artio-keyring/releases/tag/v1.6.2) | BSL 1.1 |
-| `artio-dr/` | [artio-dr](https://github.com/xogtatech/artio-dr) | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | [v1.6.0](https://github.com/xogtatech/artio-dr/releases/tag/v1.6.0) | BSL 1.1 |
-| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program | [v1.6.0](https://github.com/xogtatech/artio-connect/releases/tag/v1.6.0) | Apache 2.0 |
+| `artio-ingest/` | [artio-ingest](https://github.com/xogtatech/artio-ingest) | Extract, protect, transfer and load; the onboarding UI and API; the platform demo | [v1.10.2](https://github.com/xogtatech/artio-ingest/releases/tag/v1.10.2) | BSL 1.1 |
+| `artio-etl/` | [artio-etl](https://github.com/xogtatech/artio-etl) | The Go transform engine, and the PySpark engine that runs the same pipeline document | [v1.7.4](https://github.com/xogtatech/artio-etl/releases/tag/v1.7.4) | BSL 1.1 |
+| `artio-orchestra/` | [artio-orchestra](https://github.com/xogtatech/artio-orchestra) | Scheduling across on-premises and cloud agents, with AutoSys, Control-M and Tidal importers | [v1.6.5](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.6.5) | BSL 1.1 |
+| `artio-custody/` | [artio-custody](https://github.com/xogtatech/artio-custody) | Card tokenisation vault: random tokens with no mathematical link to the card number | [v1.6.4](https://github.com/xogtatech/artio-custody/releases/tag/v1.6.4) | BSL 1.1 |
+| `artio-keyring/` | [artio-keyring](https://github.com/xogtatech/artio-keyring) | A data key per person, and erasure by destroying it | [v1.6.4](https://github.com/xogtatech/artio-keyring/releases/tag/v1.6.4) | BSL 1.1 |
+| `artio-dr/` | [artio-dr](https://github.com/xogtatech/artio-dr) | Iceberg replication between clouds, and disaster recovery for HDFS and Hive | [v1.6.1](https://github.com/xogtatech/artio-dr/releases/tag/v1.6.1) | BSL 1.1 |
+| `artio-connect/` | [artio-connect](https://github.com/xogtatech/artio-connect) | The connector SDK: the contract a source connector implements, its conformance suite, and the protocol that runs a connector as its own program | [v1.6.2](https://github.com/xogtatech/artio-connect/releases/tag/v1.6.2) | Apache 2.0 |
 | `artio-hana/` | [artio-hana](https://github.com/xogtatech/artio-hana) | SAP HANA connector, compiled into the platform | [v0.3.0](https://github.com/xogtatech/artio-hana/releases/tag/v0.3.0) | Apache 2.0 |
 | `artio-connector-mongodb/` | [artio-connector-mongodb](https://github.com/xogtatech/artio-connector-mongodb) | MongoDB connector run as its own program: the worked example of adding a source | [v0.6.0](https://github.com/xogtatech/artio-connector-mongodb/releases/tag/v0.6.0) | Apache 2.0 |
 | `mainframego/` | [gomainframe](https://github.com/xogtatech/gomainframe) | COBOL copybooks, EBCDIC and packed decimals in pure Go, read and written | [v1.5.0](https://github.com/xogtatech/gomainframe/releases/tag/v1.5.0) | Apache 2.0 |
-| `mainframeconv/` | [mainframeconv](https://github.com/xogtatech/mainframeconv) | Converter from mainframe files to Parquet, Avro, CSV and JSON, and back to mainframe files | [v1.5.0](https://github.com/xogtatech/mainframeconv/releases/tag/v1.5.0) | Apache 2.0 |
+| `mainframeconv/` | [mainframeconv](https://github.com/xogtatech/mainframeconv) | Converter from mainframe files to Parquet, Avro, CSV and JSON, and back to mainframe files | [v1.5.1](https://github.com/xogtatech/mainframeconv/releases/tag/v1.5.1) | Apache 2.0 |
 | `thriftsasl/` | [thriftsasl](https://github.com/xogtatech/thriftsasl) | Thrift SASL transport with Kerberos, used by artio-dr | [v1.1.0](https://github.com/xogtatech/thriftsasl/releases/tag/v1.1.0) | Apache 2.0 |
-| `avroguard/` | [avroguard](https://github.com/xogtatech/avroguard) | Bounds-checks Avro files before decoding (GO-2026-5046/5047/5048), used by artio-dr, artio-custody and artio-ingest | [v0.2.0](https://github.com/xogtatech/avroguard/releases/tag/v0.2.0) | Apache 2.0 |
+| `avroguard/` | [avroguard](https://github.com/xogtatech/avroguard) | Bounds-checks Avro files before decoding (GO-2026-5046/5047/5048), used by artio-dr, artio-custody and artio-ingest | [v0.2.1](https://github.com/xogtatech/avroguard/releases/tag/v0.2.1) | Apache 2.0 |
 
 gomainframe sits at `mainframego/`, the folder name the platform's scripts use.
 
