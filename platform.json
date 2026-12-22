@@ -20,9 +20,9 @@
     {
       "path": "artio-custody",
       "repository": "artio-custody",
-      "tag": "v1.6.1",
-      "version": "1.6.1",
-      "commit": "98b673907e9fc5074eb899a1d7ae1712d4acb113"
+      "tag": "v1.6.2",
+      "version": "1.6.2",
+      "commit": "13270179962fefb6238fe891499a8725484a1e74"
     },
     {
       "path": "artio-dr",
@@ -48,23 +48,23 @@
     {
       "path": "artio-ingest",
       "repository": "artio-ingest",
-      "tag": "v1.9.1",
-      "version": "1.9.1",
-      "commit": "74fc429da3ca6be88d79e6af294d053243395cfb"
+      "tag": "v1.9.2",
+      "version": "1.9.2",
+      "commit": "4e0ec9e4e57b03eb515c6c3f0f741de57a3e7f86"
     },
     {
       "path": "artio-keyring",
       "repository": "artio-keyring",
-      "tag": "v1.6.1",
-      "version": "1.6.1",
-      "commit": "705e34c9036db5b091cff64ebd0d6bd5914cd320"
+      "tag": "v1.6.2",
+      "version": "1.6.2",
+      "commit": "8083c8fde939a6a5a69c8a0c0ee02331159c53e5"
     },
     {
       "path": "artio-orchestra",
       "repository": "artio-orchestra",
-      "tag": "v1.6.2",
-      "version": "1.6.2",
-      "commit": "c1cc4ccc2949e5cde860c6e920e792707685f012"
+      "tag": "v1.6.3",
+      "version": "1.6.3",
+      "commit": "7e7cc06598f38b2e6032a68db338d04d0c4b83b0"
     },
     {
       "path": "avroguard",
