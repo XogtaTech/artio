@@ -62,10 +62,10 @@ this platform repository `demo-required` (the demo image built and its demo
 run, on x86-64 and Arm) is required as well. Artio's Avro fork
 (`github.com/xogtatech/avro/v2`) is held to its six security-scan jobs and its
 whole build and test matrix. Administrators are held to the same checks, and
-force-pushes and deletions of `main` are refused. Every SP1 component release
-was merged under these rules. Earlier
-releases ran the same scans on every pull request but did not enforce them on
-merge.
+force-pushes and deletions of `main` are refused. Every SP1 component release,
+and every release in SP1 hotfix 1 (`v1.0.0.101`), was merged under these rules.
+Earlier releases ran the same scans on every pull request but did not enforce
+them on merge.
 
 The rule is visible from outside: every pull request lists its required checks,
 and one that fails a scan cannot be merged. thriftsasl
