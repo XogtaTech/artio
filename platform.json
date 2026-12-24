@@ -48,16 +48,16 @@
     {
       "path": "artio-ingest",
       "repository": "artio-ingest",
-      "tag": "v1.10.5",
-      "version": "1.10.5",
-      "commit": "cb18c503d92149dd6626eae4ab14ee1a4136a928"
+      "tag": "v1.10.6",
+      "version": "1.10.6",
+      "commit": "c289c07ed60b96ba4dadb215c247b1c2d49d426d"
     },
     {
       "path": "artio-keyring",
       "repository": "artio-keyring",
-      "tag": "v1.6.5",
-      "version": "1.6.5",
-      "commit": "cd7b23729fd7e20d158092861da273d23f99fbc5"
+      "tag": "v1.6.6",
+      "version": "1.6.6",
+      "commit": "a32c4a07cc8d157a4ea7344bfe45f0cd79db1471"
     },
     {
       "path": "artio-orchestra",

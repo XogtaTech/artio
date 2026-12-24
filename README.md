@@ -124,8 +124,8 @@ To move every part to its newest `main`:
 | `artio-dr/` | [v1.6.1](https://github.com/xogtatech/artio-dr/releases/tag/v1.6.1) | `1.6.1.1.0.0.102-4` |
 | `artio-etl/` | [v1.7.4](https://github.com/xogtatech/artio-etl/releases/tag/v1.7.4) | `1.7.4.1.0.0.102-4` |
 | `artio-hana/` | [v0.3.0](https://github.com/xogtatech/artio-hana/releases/tag/v0.3.0) | `0.3.0.1.0.0.102-4` |
-| `artio-ingest/` | [v1.10.5](https://github.com/xogtatech/artio-ingest/releases/tag/v1.10.5) | `1.10.5.1.0.0.102-4` |
-| `artio-keyring/` | [v1.6.5](https://github.com/xogtatech/artio-keyring/releases/tag/v1.6.5) | `1.6.5.1.0.0.102-4` |
+| `artio-ingest/` | [v1.10.6](https://github.com/xogtatech/artio-ingest/releases/tag/v1.10.6) | `1.10.6.1.0.0.102-4` |
+| `artio-keyring/` | [v1.6.6](https://github.com/xogtatech/artio-keyring/releases/tag/v1.6.6) | `1.6.6.1.0.0.102-4` |
 | `artio-orchestra/` | [v1.6.6](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.6.6) | `1.6.6.1.0.0.102-4` |
 | `avroguard/` | [v0.2.1](https://github.com/xogtatech/avroguard/releases/tag/v0.2.1) | `0.2.1.1.0.0.102-4` |
 | `mainframeconv/` | [v1.5.1](https://github.com/xogtatech/mainframeconv/releases/tag/v1.5.1) | `1.5.1.1.0.0.102-4` |
