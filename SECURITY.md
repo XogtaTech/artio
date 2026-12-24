@@ -63,7 +63,7 @@ run, on x86-64 and Arm) is required as well. Artio's Avro fork
 (`github.com/xogtatech/avro/v2`) is held to its six security-scan jobs and its
 whole build and test matrix. Administrators are held to the same checks, and
 force-pushes and deletions of `main` are refused. Every SP1 component release,
-and every release in SP1's hotfixes (`v1.0.0.101` and `v1.0.0.102`), was merged
+and every release in SP1's hotfixes (`v1.0.0.101` to `v1.0.0.103`), was merged
 under these rules.
 Earlier releases ran the same scans on every pull request but did not enforce
 them on merge.
