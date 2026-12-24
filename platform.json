@@ -1,7 +1,7 @@
 {
   "platform": "1.0.0",
-  "service_pack": 102,
-  "build": 4,
+  "service_pack": 103,
+  "build": 5,
   "components": [
     {
       "path": "artio-connect",
@@ -34,9 +34,9 @@
     {
       "path": "artio-etl",
       "repository": "artio-etl",
-      "tag": "v1.7.4",
-      "version": "1.7.4",
-      "commit": "a80b6d1c1aa9c0c964d55a89aeab833cc92d941f"
+      "tag": "v1.7.5",
+      "version": "1.7.5",
+      "commit": "585d164acddb74a9eda8ded2fa21018b983b7f36"
     },
     {
       "path": "artio-hana",
@@ -48,9 +48,9 @@
     {
       "path": "artio-ingest",
       "repository": "artio-ingest",
-      "tag": "v1.10.6",
-      "version": "1.10.6",
-      "commit": "c289c07ed60b96ba4dadb215c247b1c2d49d426d"
+      "tag": "v1.10.7",
+      "version": "1.10.7",
+      "commit": "62f66f078b92e1a8787876d75d83a4b069b3062e"
     },
     {
       "path": "artio-keyring",
@@ -62,9 +62,9 @@
     {
       "path": "artio-orchestra",
       "repository": "artio-orchestra",
-      "tag": "v1.6.6",
-      "version": "1.6.6",
-      "commit": "1eb0b9bc4012a4078f374e3b4ef638305f2456de"
+      "tag": "v1.6.7",
+      "version": "1.6.7",
+      "commit": "eb92026f050934cc80ce1faac909011e45adb727"
     },
     {
       "path": "avroguard",
