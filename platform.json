@@ -1,7 +1,7 @@
 {
   "platform": "1.0.0",
-  "service_pack": 103,
-  "build": 5,
+  "service_pack": 104,
+  "build": 6,
   "components": [
     {
       "path": "artio-connect",
@@ -20,9 +20,9 @@
     {
       "path": "artio-custody",
       "repository": "artio-custody",
-      "tag": "v1.6.5",
-      "version": "1.6.5",
-      "commit": "01f13d21e7bbd9806627987a15f8c22f64275941"
+      "tag": "v1.7.0",
+      "version": "1.7.0",
+      "commit": "0e053462bf5c931bb1fc53036f24ff27bf34b62a"
     },
     {
       "path": "artio-dr",
@@ -48,16 +48,16 @@
     {
       "path": "artio-ingest",
       "repository": "artio-ingest",
-      "tag": "v1.10.7",
-      "version": "1.10.7",
-      "commit": "62f66f078b92e1a8787876d75d83a4b069b3062e"
+      "tag": "v1.11.0",
+      "version": "1.11.0",
+      "commit": "265a754a0fa857bdaa228ab4a1e0a967270af69c"
     },
     {
       "path": "artio-keyring",
       "repository": "artio-keyring",
-      "tag": "v1.6.6",
-      "version": "1.6.6",
-      "commit": "a32c4a07cc8d157a4ea7344bfe45f0cd79db1471"
+      "tag": "v1.7.0",
+      "version": "1.7.0",
+      "commit": "c986a0d9440ee3bb32f4f17cb59878e05e477e46"
     },
     {
       "path": "artio-orchestra",
