@@ -114,23 +114,23 @@ To move every part to its newest `main`:
 ## Releases
 
 <!-- platform-release:begin (scripts/platform.py readme) -->
-**Artio 1.0.0** service pack 105, build 8: tag `v1.0.0.105`, platform `1.0.0.105-8`.
+**Artio 1.0.0** service pack 105, build 9: tag `v1.0.0.105`, platform `1.0.0.105-9`.
 
 | Part | Release | Version in this platform |
 |---|---|---|
-| `artio-connect/` | [v1.6.2](https://github.com/xogtatech/artio-connect/releases/tag/v1.6.2) | `1.6.2.1.0.0.105-8` |
-| `artio-connector-mongodb/` | [v0.6.0](https://github.com/xogtatech/artio-connector-mongodb/releases/tag/v0.6.0) | `0.6.0.1.0.0.105-8` |
-| `artio-custody/` | [v1.7.1](https://github.com/xogtatech/artio-custody/releases/tag/v1.7.1) | `1.7.1.1.0.0.105-8` |
-| `artio-dr/` | [v1.6.1](https://github.com/xogtatech/artio-dr/releases/tag/v1.6.1) | `1.6.1.1.0.0.105-8` |
-| `artio-etl/` | [v1.7.5](https://github.com/xogtatech/artio-etl/releases/tag/v1.7.5) | `1.7.5.1.0.0.105-8` |
-| `artio-hana/` | [v0.3.0](https://github.com/xogtatech/artio-hana/releases/tag/v0.3.0) | `0.3.0.1.0.0.105-8` |
-| `artio-ingest/` | [v1.11.2](https://github.com/xogtatech/artio-ingest/releases/tag/v1.11.2) | `1.11.2.1.0.0.105-8` |
-| `artio-keyring/` | [v1.7.1](https://github.com/xogtatech/artio-keyring/releases/tag/v1.7.1) | `1.7.1.1.0.0.105-8` |
-| `artio-orchestra/` | [v1.6.7](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.6.7) | `1.6.7.1.0.0.105-8` |
-| `avroguard/` | [v0.2.1](https://github.com/xogtatech/avroguard/releases/tag/v0.2.1) | `0.2.1.1.0.0.105-8` |
-| `mainframeconv/` | [v1.5.1](https://github.com/xogtatech/mainframeconv/releases/tag/v1.5.1) | `1.5.1.1.0.0.105-8` |
-| `mainframego/` | [v1.5.0](https://github.com/xogtatech/gomainframe/releases/tag/v1.5.0) | `1.5.0.1.0.0.105-8` |
-| `thriftsasl/` | [v1.1.0](https://github.com/xogtatech/thriftsasl/releases/tag/v1.1.0) | `1.1.0.1.0.0.105-8` |
+| `artio-connect/` | [v1.6.2](https://github.com/xogtatech/artio-connect/releases/tag/v1.6.2) | `1.6.2.1.0.0.105-9` |
+| `artio-connector-mongodb/` | [v0.6.0](https://github.com/xogtatech/artio-connector-mongodb/releases/tag/v0.6.0) | `0.6.0.1.0.0.105-9` |
+| `artio-custody/` | [v1.7.1](https://github.com/xogtatech/artio-custody/releases/tag/v1.7.1) | `1.7.1.1.0.0.105-9` |
+| `artio-dr/` | [v1.6.1](https://github.com/xogtatech/artio-dr/releases/tag/v1.6.1) | `1.6.1.1.0.0.105-9` |
+| `artio-etl/` | [v1.7.5](https://github.com/xogtatech/artio-etl/releases/tag/v1.7.5) | `1.7.5.1.0.0.105-9` |
+| `artio-hana/` | [v0.3.0](https://github.com/xogtatech/artio-hana/releases/tag/v0.3.0) | `0.3.0.1.0.0.105-9` |
+| `artio-ingest/` | [v1.11.3](https://github.com/xogtatech/artio-ingest/releases/tag/v1.11.3) | `1.11.3.1.0.0.105-9` |
+| `artio-keyring/` | [v1.7.1](https://github.com/xogtatech/artio-keyring/releases/tag/v1.7.1) | `1.7.1.1.0.0.105-9` |
+| `artio-orchestra/` | [v1.6.7](https://github.com/xogtatech/artio-orchestra/releases/tag/v1.6.7) | `1.6.7.1.0.0.105-9` |
+| `avroguard/` | [v0.2.1](https://github.com/xogtatech/avroguard/releases/tag/v0.2.1) | `0.2.1.1.0.0.105-9` |
+| `mainframeconv/` | [v1.5.1](https://github.com/xogtatech/mainframeconv/releases/tag/v1.5.1) | `1.5.1.1.0.0.105-9` |
+| `mainframego/` | [v1.5.0](https://github.com/xogtatech/gomainframe/releases/tag/v1.5.0) | `1.5.0.1.0.0.105-9` |
+| `thriftsasl/` | [v1.1.0](https://github.com/xogtatech/thriftsasl/releases/tag/v1.1.0) | `1.1.0.1.0.0.105-9` |
 <!-- platform-release:end -->
 
 Artio is released as one platform with one number, the way Cloudera Runtime

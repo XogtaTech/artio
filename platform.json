@@ -1,7 +1,7 @@
 {
   "platform": "1.0.0",
   "service_pack": 105,
-  "build": 8,
+  "build": 9,
   "components": [
     {
       "path": "artio-connect",
@@ -48,9 +48,9 @@
     {
       "path": "artio-ingest",
       "repository": "artio-ingest",
-      "tag": "v1.11.2",
-      "version": "1.11.2",
-      "commit": "74df129437e432847e981d7ad562069da185ad3f"
+      "tag": "v1.11.3",
+      "version": "1.11.3",
+      "commit": "f7e8b2ef24fa25e7eb28fcd6786230afdbb0c9b2"
     },
     {
       "path": "artio-keyring",
