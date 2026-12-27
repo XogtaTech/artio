@@ -1,7 +1,7 @@
 {
   "platform": "1.0.0",
-  "service_pack": 104,
-  "build": 7,
+  "service_pack": 105,
+  "build": 10,
   "components": [
     {
       "path": "artio-connect",
@@ -20,9 +20,9 @@
     {
       "path": "artio-custody",
       "repository": "artio-custody",
-      "tag": "v1.7.0",
-      "version": "1.7.0",
-      "commit": "0e053462bf5c931bb1fc53036f24ff27bf34b62a"
+      "tag": "v1.7.1",
+      "version": "1.7.1",
+      "commit": "7cdf5258b079fe57c726f417fd0028578f7752c1"
     },
     {
       "path": "artio-dr",
@@ -48,9 +48,9 @@
     {
       "path": "artio-ingest",
       "repository": "artio-ingest",
-      "tag": "v1.11.1",
-      "version": "1.11.1",
-      "commit": "42762239bd281928c658b666712b880f54e1a3fd"
+      "tag": "v1.11.4",
+      "version": "1.11.4",
+      "commit": "430555704d171366dab0638f65a13d01163cf832"
     },
     {
       "path": "artio-keyring",
