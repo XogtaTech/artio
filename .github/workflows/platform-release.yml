@@ -355,7 +355,8 @@ jobs:
           done
           find "$x" -type f -perm -u+x > "$x.list"
           while read -r b; do
-            go version "$b" >/dev/null 2>&1 || continue
+            # Of a script, "go version" says nothing and ends well.
+            case $(go version "$b" 2>/dev/null) in *": go1."*) ;; *) continue ;; esac
             n=$((n + 1))
             if "$RUNNER_TEMP/gobin/govulncheck" -mode=binary "$b" > "$x.out" 2>&1; then continue; fi
             bad=$((bad + 1)); echo "::group::${b#"$x"/}"; cat "$x.out"; echo "::endgroup::"
