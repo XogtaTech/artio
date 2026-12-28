@@ -36,7 +36,7 @@ tokens and ciphertext only. The numbers match the list:
 2. **Most pipelines fit on one machine.** Every Artio engine is a single Go binary with no JVM and no cluster to keep warm. The whole platform demo, every part together, runs on one laptop.
 3. **Spark when you need to scale.** A pipeline is a document, not code tied to one engine. artio-etl runs it on one machine; its PySpark engine runs the same document on Spark, and a differential harness keeps the two in agreement.
 4. **Every pipeline run answers the auditor.** Each run records its lineage (OpenLineage, shown in Marquez), its metrics (Prometheus and Grafana) and its evidence: what it read, what it wrote with a digest of each file, how many rows, its quality verdicts, and which columns were protected.
-5. **GDPR erasure by destroying a key.** Each person’s data is encrypted under their own key. `artio-keyring erase` destroys that key, so every copy in every dataset becomes unreadable without rewriting a file, and the erasure is written down as evidence. The platform demo does this on every run: a value that opened a moment before is refused once its customer is erased.
+5. **GDPR erasure by destroying a key.** Each person’s data is encrypted under their own key. `artio-keyring erase` destroys that key, so every copy in every dataset becomes unreadable without rewriting a file, and the erasure is written down as evidence. Backups of the key store itself made before that still hold the key until they are dropped: day 30, with one a day and 30 kept. What the key left in the database's own files goes when the vault's nightly run overwrites it. The run makes those backups too, and is off until you name a certificate and a place for them. The platform demo does this on every run: a value that opened a moment before is refused once its customer is erased.
 6. **PCI: card numbers stay in one vault.** Artio Custody keeps card numbers encrypted in its vault and hands out tokens. Systems that hold only tokens, the lake and the ETL among them, stay out of PCI DSS scope.
 7. **Joins work; the tokens cannot be broken.** The same card always gets the same token, so tables still join on it. The token itself is 64 random bits with no mathematical relation to the card number: there is no formula to reverse, only the vault.
 8. **Key rotation, online.** Artio Keyring rotates its master keys online and resumably. Artio Custody re-encrypts its vault under a new card-number key, and rotates the key that finds a card’s token with a dual-write runbook. None of them stops the pipelines: the platform demo rotates both between business days, and the next day runs on the new keys.
@@ -138,7 +138,7 @@ is: hadoop-common `3.1.1.7.3.1.700-158` is Hadoop 3.1.1 in Runtime 7.3.1,
 service pack 700, build 158.
 
 - The platform tag on this repository is `v1.0.0` for GA, `v1.0.0.100` for
-  its first service pack, and `v1.0.0.101` to `v1.0.0.105` for that service
+  its first service pack, and `v1.0.0.101` and up for that service
   pack's cumulative hotfixes.
 - Every artifact of one drop carries `<part's version>.<platform>.<service
   pack>-<build>`: its `-version` output, image tags and OCI annotations, Helm
