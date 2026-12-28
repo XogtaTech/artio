@@ -243,7 +243,10 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.26.x"
+          # The exact patch release. "1.26.x" takes the one that the runner has already, which can
+          # be weeks old and lack security fixes of the standard library. Moved with each release
+          # of Go; the step "No known hole" below fails when it is behind.
+          go-version: "1.26.12"
           cache: false
 
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -334,6 +337,34 @@ jobs:
               echo "::error::$bad binaries or charts lack their part's full version; pin releases that stamp it"; exit 1
             fi
             echo "::warning::$bad binaries or charts lack their part's full version (a release would stop here)"
+          fi
+
+      # What goes out is looked at, and not only its source: the standard library is the
+      # compiler's. A repeated run on a tag that is out says so and does not fail, as nothing
+      # is published then that was not looked at before.
+      - name: No known hole in the binaries
+        env:
+          PLATFORM: ${{ needs.plan.outputs.platform }}
+          AGAIN: ${{ github.event_name == 'workflow_dispatch' && github.ref_type == 'tag' }}
+        run: |
+          set -eu
+          GOBIN="$RUNNER_TEMP/gobin" go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          x=$(mktemp -d); n=0; bad=0
+          for a in "$RUNNER_TEMP/dist-estate/$PLATFORM"/*.tar.gz; do
+            mkdir "$x/$(basename "$a")"; tar -xzf "$a" -C "$x/$(basename "$a")"
+          done
+          find "$x" -type f -perm -u+x > "$x.list"
+          while read -r b; do
+            # Of a script, "go version" says nothing and ends well.
+            case $(go version "$b" 2>/dev/null) in *": go1."*) ;; *) continue ;; esac
+            n=$((n + 1))
+            if "$RUNNER_TEMP/gobin/govulncheck" -mode=binary "$b" > "$x.out" 2>&1; then continue; fi
+            bad=$((bad + 1)); echo "::group::${b#"$x"/}"; cat "$x.out"; echo "::endgroup::"
+          done < "$x.list"
+          echo "$n Go binaries, $bad with a known hole or not readable" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$n" -ge 20 ] || { echo "::error::only $n Go binaries found: this step does not see the archives"; exit 1; }
+          if [ "$bad" -gt 0 ]; then
+            if [ "$AGAIN" = true ]; then echo "::warning::$bad binaries have a known hole"; else echo "::error::$bad binaries have a known hole"; exit 1; fi
           fi
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

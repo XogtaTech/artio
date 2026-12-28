@@ -1,0 +1,203 @@
+{
+  "read": "2026-12-28T13:48Z",
+  "branch": "main",
+  "repositories": {
+    "artio": {
+      "required_checks": [
+        "ci-required",
+        "demo-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "artio-connect": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "artio-connector-mongodb": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "artio-custody": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "artio-dr": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "artio-etl": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "artio-hana": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "artio-ingest": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "artio-keyring": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "artio-orchestra": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "avroguard": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "mainframeconv": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "gomainframe": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    },
+    "thriftsasl": {
+      "required_checks": [
+        "ci-required",
+        "security-scan / bandit, pip-audit",
+        "security-scan / checkov, hadolint, shellcheck, actionlint",
+        "security-scan / gitleaks",
+        "security-scan / gosec, govulncheck",
+        "security-scan / semgrep",
+        "security-scan / trivy, osv-scanner"
+      ],
+      "administrators_too": true,
+      "force_pushes": false,
+      "deletions": false
+    }
+  }
+}
