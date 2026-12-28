@@ -464,7 +464,7 @@ HOLDER-NAME  <span class="c">sealed under the holder's own key</span><br>
         <ul>
           <li><b>No cleartext copies on the way in</b><span>Columns are tokenised or encrypted in the process that reads the source. The landing server, the raw zone and the cloud never hold a card number or a patient name.</span></li>
           <li><b>One contract, every cloud</b><span>The same files land in AWS, Google Cloud and Azure in one pass, and each catalog receives the column classification in its own metadata, so masks and row filters bind to it.</span></li>
-          <li><b>Erasure by destroying one key</b><span>Each person has their own key. Destroying it makes every copy, snapshot and replica unreadable, and an attestation is written in the same transaction.</span></li>
+          <li><b>Erasure by destroying one key</b><span>Each person has their own key. Destroying it makes every copy, snapshot and replica in the lake unreadable, and an attestation is written in the same transaction. Backups of the key store itself run out after that: day 30, with one a day and 30 kept.</span></li>
           <li><b>Mainframes are first class</b><span>Copybooks, EBCDIC, packed decimals and Db2 unloads are decoded in process. DuckDB and Polars have no reader for them; Spark needs Cobrix and was 7.3x slower.</span></li>
           <li><b>No JVM or cluster in the data path</b><span>Static Go binaries on Linux, macOS, containers and Kubernetes; decode and transfer also run on AIX.</span></li>
           <li><b>Spark when you need it, without a rewrite</b><span>The PySpark engine runs the same document. A differential suite compares both engines' output, so a table that outgrows one box moves without changing a result.</span></li>

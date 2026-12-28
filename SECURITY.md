@@ -40,6 +40,17 @@ and the other test rigs, which use demonstration passwords and certificates on
 purpose; this repository's `index.html` page; and findings that need an
 attacker who already controls the host or the account that runs a part.
 
+## Known faults of earlier releases
+
+Use the latest platform release. The release page of each earlier one,
+`v1.0.0` to `v1.0.0.105`, begins with its known faults and what to do until
+you have upgraded: <https://github.com/XogtaTech/artio/releases>. Two of them
+matter most: in every release before `v1.0.0.106`, remains of an erased key can
+stay in the Keyring database's own files and log, and in `v1.0.0.104` and
+`v1.0.0.105` a vault with its keys in a KMS can lose them after a key set was
+damaged on the disk. In `v1.0.0.106` the remains go once you have set up the
+Keyring's nightly run, which is off until you do.
+
 ## Security scanning in CI
 
 Every Artio repository runs the same security scan as a gate on each pull
