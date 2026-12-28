@@ -15,15 +15,20 @@ v<platform> for GA and v<platform>.<service pack> after it.
 Commands (run from anywhere inside the checkout):
 
   check                 the manifest agrees with the submodule pins: each pin is
-                        exactly a part's release tag, named in the manifest, and
-                        the README's release block is the one rendered from it
+                        exactly a part's release tag, named in the manifest, the
+                        README names no other release of a part, and
+                        required-checks.json has every repository's branch rule
   tag | string          the platform tag (v1.0.0) or string (1.0.0.0-1)
   components [--format tsv|json|md|notes|stamps]
                         each part with its tag and full version (notes: the
                         release notes; stamps: path=full pairs for
                         package-estate.sh's XOGTA_COMPONENT_VERSIONS)
-  readme                rewrite the README's release block from the manifest
-  prepare --platform X.Y.Z [--sp N] [--no-commit]
+  readme                write the parts' releases into the README: its release
+                        block, and each "<part> vX.Y.Z" and release link
+  protection            read each repository's branch rule for main from GitHub
+                        (needs gh and an administrator's login) and write
+                        required-checks.json, which the release notes show
+  prepare --platform X.Y.Z [--sp N] [--new-build] [--no-commit]
                         set the release being prepared, refresh every part from
                         the pins and their tags, take the next build number, and
                         commit platform.json and README.md for a pull request.
@@ -32,6 +37,10 @@ Commands (run from anywhere inside the checkout):
 The build number is the one counter for the platform, committed here: prepare
 sets it to one more than the highest build of any platform tag, so preparing
 again before the tag keeps it, and the release after a tag takes the next.
+When packages of a build were tested and the release needs a change after all,
+--new-build takes the next number, so that no two sets of packages have one
+number. A number that no tag has was such a candidate: 1.0.0.105 was tested as
+build 8 and 9, and released as build 10.
 Nothing in CI derives it, so a re-run of a release workflow stamps the same
 number.
 """
@@ -40,6 +49,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import datetime
 import json
 import os
 import re
@@ -51,6 +61,11 @@ MANIFEST = "platform.json"
 README = "README.md"
 BEGIN = "<!-- platform-release:begin (scripts/platform.py readme) -->"
 END = "<!-- platform-release:end -->"
+PROTECTION = "required-checks.json"
+# What SECURITY.md says of every repository of the platform.
+RULE = ("ci-required", "security-scan / semgrep", "security-scan / gosec, govulncheck", "security-scan / bandit, pip-audit",
+        "security-scan / trivy, osv-scanner", "security-scan / checkov, hadolint, shellcheck, actionlint", "security-scan / gitleaks")
+THIS = "artio"
 SEMVER_TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 PLATFORM = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 
@@ -198,8 +213,8 @@ def check(root: Path, m: dict, offline: bool = False) -> list[str]:
                     errors.append(f"{path}: {MANIFEST} names {listed[path]['tag']}, the pin is {tag}")
     readme = root / README
     if readme.exists() and render_readme(readme.read_text(), m) != readme.read_text():
-        errors.append(f"{README}: the release block differs from {MANIFEST}; run scripts/platform.py readme")
-    return errors
+        errors.append(f"{README}: it names other releases than {MANIFEST}; run scripts/platform.py readme")
+    return errors + check_protection(root, m)
 
 
 def rows(m: dict) -> list[dict]:
@@ -208,6 +223,52 @@ def rows(m: dict) -> list[dict]:
          "version": c["version"], "commit": c["commit"], "full": full(m, c["version"])}
         for c in m["components"]
     ]
+
+
+def check_protection(root: Path, m: dict) -> list[str]:
+    try:
+        rules = json.loads((root / PROTECTION).read_text())["repositories"]
+    except (OSError, ValueError, KeyError) as e:
+        return [f"{PROTECTION}: {e}; run scripts/platform.py protection"]
+    errors = []
+    for repo in [THIS] + [c["repository"] for c in m["components"]]:
+        r = rules.get(repo)
+        if r is None:
+            errors.append(f"{PROTECTION}: nothing about {repo}")
+            continue
+        lacks = [c for c in RULE + (("demo-required",) if repo == THIS else ()) if c not in r.get("required_checks", [])]
+        if lacks:
+            errors.append(f"{PROTECTION}: {repo} does not require {', '.join(lacks)}, which SECURITY.md says")
+        if r.get("administrators_too") is not True or r.get("force_pushes") is not False or r.get("deletions") is not False:
+            errors.append(f"{PROTECTION}: {repo} is not held as SECURITY.md says (administrators, force-pushes, deletions)")
+    return errors
+
+
+def read_protection(m: dict) -> dict:
+    out = {}
+    for repo in [THIS] + [c["repository"] for c in m["components"]]:
+        raw = subprocess.run(["gh", "api", f"repos/XogtaTech/{repo}/branches/main/protection"],
+                             capture_output=True, text=True, check=False)
+        if raw.returncode:
+            raise Fail(f"{repo}: GitHub does not give its branch rule: {raw.stderr.strip()}")
+        b = json.loads(raw.stdout)
+        out[repo] = {
+            "required_checks": sorted(b.get("required_status_checks", {}).get("contexts", [])),
+            "administrators_too": b.get("enforce_admins", {}).get("enabled"),
+            "force_pushes": b.get("allow_force_pushes", {}).get("enabled"),
+            "deletions": b.get("allow_deletions", {}).get("enabled"),
+        }
+    return {"read": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "branch": "main", "repositories": out}
+
+
+def protection_md(root: Path) -> str:
+    d = json.loads((root / PROTECTION).read_text())
+    lines = [f"**Required before a merge into `{d['branch']}`**, read from each repository's branch-protection settings on {d['read']}"
+             f" (`{PROTECTION}`). Administrators are held to it too; force-pushes and deletions are refused.", "",
+             "| Repository | Required checks |", "|---|---|"]
+    for repo, r in d["repositories"].items():
+        lines.append(f"| {repo} | {'; '.join(r['required_checks'])} |")
+    return "\n".join(lines) + "\n"
 
 
 def matrix_md(m: dict) -> str:
@@ -226,7 +287,7 @@ def matrix_md(m: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def notes(m: dict) -> str:
+def notes(m: dict, root: Path) -> str:
     return matrix_md(m) + f"""
 Every part at the commit this tag pins, and every artifact built for this drop
 stamped with its version in the table: binaries' `-version`, image tags and
@@ -234,7 +295,8 @@ annotations, Helm `appVersion`, the estate archives. GitHub's own source
 archives below leave the submodule folders empty; use
 `artio-{platform_tag(m)}-full-source.zip` (or `.tar.gz`) instead.
 `platform.json` is the manifest this release was built from.
-"""
+
+""" + protection_md(root)
 
 
 def render_readme(text: str, m: dict) -> str:
@@ -242,7 +304,17 @@ def render_readme(text: str, m: dict) -> str:
         return text
     head, rest = text.split(BEGIN, 1)
     _, tail = rest.split(END, 1)
-    return head + BEGIN + "\n" + matrix_md(m) + END + tail
+    return named(head, m) + BEGIN + "\n" + matrix_md(m) + END + named(tail, m)
+
+
+def named(text: str, m: dict) -> str:
+    """The text with each part's release as the manifest has it: "<part> vX.Y.Z", also over a line's end, and links."""
+    for c in m["components"]:
+        repo, tag = re.escape(c["repository"]), c["tag"]
+        text = re.sub(rf"(?<![\w/.-]){repo}(\s+)v\d+\.\d+\.\d+(?![\w.-]*\d)", lambda x: c["repository"] + x[1] + tag, text)
+        text = re.sub(rf"\[v[\d.]+\](\(https://github\.com/[Xx]ogta[Tt]ech/{repo}/releases/tag/)v[\d.]+\)",
+                      lambda x: f"[{tag}]{x[1]}{tag})", text)
+    return text
 
 
 def released_builds(root: Path, exclude_head: bool = True) -> dict[str, int]:
@@ -266,7 +338,7 @@ def write(root: Path, m: dict) -> None:
     readme.write_text(render_readme(readme.read_text(), m))
 
 
-def prepare(root: Path, platform: str, sp: int, commit: bool) -> dict:
+def prepare(root: Path, platform: str, sp: int, commit: bool, new_build: bool = False) -> dict:
     if not PLATFORM.fullmatch(platform):
         raise Fail(f"--platform must be X.Y.Z, got {platform!r}")
     if not 0 <= sp <= 999:
@@ -285,6 +357,8 @@ def prepare(root: Path, platform: str, sp: int, commit: bool) -> dict:
     # One more than any release, and the same number while this one is
     # prepared again before its tag.
     m["build"] = max(highest + 1, current.get("build", 0) if current.get("build", 0) > highest else 0)
+    if new_build:
+        m["build"] = max(m["build"], current.get("build", 0) + 1)
     tags, p = release_tags(root), pins(root)
     urls = repo_urls(root)
     for path in sorted(p):
@@ -314,11 +388,13 @@ def main() -> int:
     pr.add_argument("--platform", required=True)
     pr.add_argument("--sp", type=int, default=0)
     pr.add_argument("--no-commit", action="store_true")
+    pr.add_argument("--new-build", action="store_true", help="packages with the present number were tested: take the next one")
+    sub.add_parser("protection")
     a = ap.parse_args()
     root = top()
     try:
         if a.cmd == "prepare":
-            m = prepare(root, a.platform, a.sp, not a.no_commit)
+            m = prepare(root, a.platform, a.sp, not a.no_commit, a.new_build)
             print(f"prepared {platform_tag(m)} build {m['build']} ({platform_string(m)})")
             sys.stdout.write(matrix_md(m))
             return 0
@@ -334,6 +410,9 @@ def main() -> int:
             print(platform_tag(m))
         elif a.cmd == "string":
             print(platform_string(m))
+        elif a.cmd == "protection":
+            (root / PROTECTION).write_text(json.dumps(read_protection(m), indent=2) + "\n")
+            print(f"{PROTECTION}: written")
         elif a.cmd == "readme":
             write(root, m)
         elif a.cmd == "components":
@@ -343,7 +422,7 @@ def main() -> int:
             elif a.format == "md":
                 sys.stdout.write(matrix_md(m))
             elif a.format == "notes":
-                sys.stdout.write(notes(m))
+                sys.stdout.write(notes(m, root))
             elif a.format == "stamps":
                 print(" ".join(f"{x['path']}={x['full']}" for x in r))
             else:
