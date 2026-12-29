@@ -36,6 +36,9 @@ function Start-ArtioDemo {
         Write-Host ''; Write-Host 'Nothing was changed. When it is there, run the same command again.'
         return $false
     }
+    # A window from before Docker Desktop's installation does not know its command yet.
+    $bin = Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin'
+    if (-not (Get-Command docker -ErrorAction SilentlyContinue) -and (Test-Path $bin)) { $env:Path += ";$bin" }
     function DesktopAnswers {
         if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { return $false }
         docker info 2>$null | Out-Null
@@ -45,8 +48,17 @@ function Start-ArtioDemo {
     # wsl.exe of the WSL that is installed; the one in System32 may only offer to install it.
     $wsl = Join-Path $env:ProgramFiles 'WSL\wsl.exe'
     if (-not (Test-Path $wsl)) { $wsl = Join-Path $env:SystemRoot 'System32\wsl.exe' }
+    # Without WSL that one answers --status at once. Asked anything else it waits, unseen, for a key to install it.
+    function HasWsl {
+        if (-not (Test-Path $wsl)) { return $false }
+        & $wsl --status 2>$null | Out-Null
+        return ($LASTEXITCODE -eq 0)
+    }
+    # WSL's own machine needs this service of Windows, which is there after the restart that WSL's
+    # installation asks for. Until then WSL says that all is well, and fails.
+    function CanRunLinux { return ((HasWsl) -and [bool](Get-Service vmcompute -ErrorAction SilentlyContinue)) }
     function Distributions {
-        if (-not (Test-Path $wsl)) { return @() }
+        if (-not (HasWsl)) { return @() }
         $l = & $wsl --list --quiet 2>$null
         if ($LASTEXITCODE -ne 0) { return @() }
         return @($l | ForEach-Object { ($_ -replace "`0", '').Trim() } | Where-Object { $_ -and $_ -notlike 'docker-desktop*' })
@@ -98,12 +110,23 @@ function Start-ArtioDemo {
 
     if (-not $desktop -and -not $distro) {
         Write-Host '  missing  Docker'
-        & $wsl --status 2>$null | Out-Null
-        if (-not (Test-Path $wsl) -or $LASTEXITCODE -ne 0) {
+        if (-not (CanRunLinux)) {
             if (-not (Ask 'Install WSL, Windows'' own way to run Linux? Windows asks for an administrator, and may have to start again after it.' 'wsl --install --no-distribution')) { return }
             $p = Start-Process -FilePath $wsl -ArgumentList '--install --no-distribution' -Verb RunAs -Wait -PassThru
-            & $wsl --status 2>$null | Out-Null
-            if ($p.ExitCode -ne 0 -or $LASTEXITCODE -ne 0) { Write-Host "`nWSL is installed once Windows has started again. Do that, and then run the same command again."; return }
+            $installed = Join-Path $env:ProgramFiles 'WSL\wsl.exe'
+            if (Test-Path $installed) { $wsl = $installed }
+            if (-not (HasWsl)) { Write-Host "`nWSL was not installed (code $($p.ExitCode)). Where a company's rules forbid it, its administrators can; then run the same command again."; return }
+            if (-not (CanRunLinux)) { Write-Host "`nWSL is installed, and works once Windows has started again. Do that, and then run the same command again."; return }
+        }
+        if (-not (Get-CimInstance Win32_ComputerSystem).HypervisorPresent) { Write-Host "`nVirtualization is turned off on this computer. It is a setting of its firmware (BIOS): Intel VT-x, or AMD SVM. Turn it on, and run the same command again."; return }
+        # WSL takes half of the memory unless this file says otherwise. Better known before the downloads than after.
+        $config = Join-Path $env:USERPROFILE '.wslconfig'
+        if ($ram -lt 15 -and -not ((Test-Path $config) -and (Select-String -Quiet -Path $config -Pattern '^\s*memory\s*='))) {
+            Write-Host "`
+WSL would take half of this computer's $ram GB of memory, and the demo needs 8. Put this into $config, run wsl --shutdown, and run the same command again:`
+  [wsl2]`
+  memory=9GB"
+            return
         }
         if ((Distributions) -notcontains $own) {
             if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') {
@@ -145,7 +168,7 @@ function Start-ArtioDemo {
         Write-Host "  ok       Docker Desktop, with $gb GB of memory"
         Write-Host ''; Write-Host '2. Ports, and 3. the demo. Its programs are downloaded first, about 1.6 GB.'
         $taken = (Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty LocalPort | Sort-Object -Unique) -join ' '
-        docker pull -q $image | Out-Null
+        docker pull $image
         docker run --rm --privileged -v $sock -e "ARTIO_TAKEN=$taken" $image @words
         return
     }
@@ -153,7 +176,8 @@ function Start-ArtioDemo {
     Write-Host "  ok       WSL, with the Linux called $distro"
     # Windows ends a distribution that none of its programs uses, and the demo with it. This
     # one, without a window, waits for the demo to come (an hour at most) and then for its end.
-    Start-Process -WindowStyle Hidden -FilePath $wsl -ArgumentList "-d $distro -u root -- sh -c `"n=0; until docker wait artio-demo; do n=`$((n+1)); [ `$n -lt 720 ] || exit; sleep 5; done`"" | Out-Null
+    # No $ in it: wsl.exe gives the line to a shell of its own first, which would read that as its own.
+    Start-Process -WindowStyle Hidden -FilePath $wsl -ArgumentList "-d $distro -u root -- sh -c `"timeout 3600 sh -c 'until docker inspect artio-demo; do sleep 5; done' >/dev/null 2>&1 && docker wait artio-demo`"" | Out-Null
     # It was agreed to above, so the script in there does not ask again. root, as Docker in WSL is an administrator's.
     & $wsl -d $distro -u root -- sh -c "command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq curl ca-certificates; } >/dev/null 2>&1; curl -fsSL $script | ARTIO_DEMO_FROM_WINDOWS=1 ARTIO_DEMO_IMAGE=$image sh -s -- --yes $($words -join ' ')"
 }
