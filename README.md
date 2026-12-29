@@ -19,6 +19,11 @@ runs the platform itself, on premises or in its own cloud accounts.
       -p 127.0.0.1:3000:3000 -p 127.0.0.1:3001:3001 \
       ghcr.io/xogtatech/artio-demo --sources postgres --sets bank --days 1 --customers 10000
 
+A slow connection makes it longer, as most of a first run is downloads. Give
+Docker 12 GB of memory (8 GB is the least it starts with) and 20 GB of free disk.
+At the end it shows one customer and one card as the bank has them and as they are
+in the lake, and leaves five consoles open to look at.
+
 **Pilot it on your data.** One of your feeds, into your cloud, protected,
 lineage-recorded and checked by the qualification exercise, with its evidence
 report at the end. A paid pilot at a fixed fee, credited against the first
@@ -279,9 +284,12 @@ an option on that command.
 | Artio DR | The lake replicated to a second catalog (and, if asked for, to a Kerberized Hadoop and Hive) |
 | Evidence | Screenshots and records of what ran, kept under `evidence/` |
 
-At the end it prints a summary of every step and leaves the consoles up:
-authoring (5173), Orchestra (5174), the ETL editor (5175), Grafana (3000)
-and lineage (3001), each on `localhost` unless that port was taken.
+At the end it prints a summary of every step, then one customer and one card
+payment as the bank has them and as they are in the lake, and what can still
+be read of that customer once their key is destroyed. It leaves the consoles up:
+authoring (5173), Orchestra (5174; enter `retail-banking` under Project and
+press Apply), the ETL editor (5175), Grafana (3000) and lineage (3001), each on
+`localhost` unless that port was taken.
 
 ### The quickest run
 
@@ -327,6 +335,10 @@ a Mac it is left out.
       -p 127.0.0.1:5173:5173 -p 127.0.0.1:5174:5174 -p 127.0.0.1:5175:5175 \
       -p 127.0.0.1:3000:3000 -p 127.0.0.1:3001:3001 \
       ghcr.io/xogtatech/artio-demo --sources postgres --sets bank --days 1 --customers 10000
+
+To run it again: `docker rm -f artio-demo`, then the same command; the images it
+downloaded are kept in the volume. To remove everything, also `docker volume rm
+artio-demo-docker` and `docker rmi ghcr.io/xogtatech/artio-demo`.
 
 The image is [`ghcr.io/xogtatech/artio-demo`](https://github.com/xogtatech/artio/pkgs/container/artio-demo),
 for x86-64 and Arm (Apple silicon) alike. Every tag is built and runs this
