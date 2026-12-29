@@ -50,7 +50,7 @@ run() { say "  > $*"; "$@" || stop "That did not work: $*"; }
 
 # quietly <command line>: its many lines are shown only when it fails.
 quietly() {
-  [ -z "$SUDO" ] || sudo -v < /dev/tty 2>/dev/null || sudo -n true 2>/dev/null || stop "This needs an administrator's password. Nothing was changed."
+  [ -z "$SUDO" ] || { sudo -v < /dev/tty; } 2>/dev/null || sudo -n true 2>/dev/null || stop "This needs an administrator's password. Nothing was changed."
   log=$(mktemp) || log=/dev/null
   printf '  at work ...'
   if sh -c "$1" > "$log" 2>&1 < /dev/null; then say " done"; rm -f "$log"; return 0; fi
@@ -86,7 +86,7 @@ linux_install() {
 
 linux_podman() { # Podman answers as Docker does, at a socket of the system's
   PODMAN=1 SOCK=/run/podman/podman.sock DOCKER="${SUDO:+sudo }podman"
-  [ -z "$SUDO" ] || sudo -v < /dev/tty 2>/dev/null || sudo -n true 2>/dev/null || stop "The demo needs Podman as an administrator has it, and so that password."
+  [ -z "$SUDO" ] || { sudo -v < /dev/tty; } 2>/dev/null || sudo -n true 2>/dev/null || stop "The demo needs Podman as an administrator has it, and so that password."
   if ! $SUDO test -S $SOCK; then
     [ -d /run/systemd/system ] || stop "Podman is here, but no systemd to open its socket with. Run this in another window, and then the same command again: ${SUDO:+sudo }podman system service --time=0 unix://$SOCK"
     ask "Podman is here. Open its socket, through which the demo is started?" "$SUDO systemctl start podman.socket"
@@ -116,7 +116,7 @@ linux_docker() {
   fi
   docker_answers && return
   say "  Docker is there for administrators only, so this uses \"sudo docker\"; you may be asked for your password."
-  sudo -v < /dev/tty 2>/dev/null || sudo -n true 2>/dev/null || stop "It needs that password."
+  { sudo -v < /dev/tty; } 2>/dev/null || sudo -n true 2>/dev/null || stop "It needs that password."
   DOCKER="sudo docker"
   wait_for_docker 60 || stop "Docker does not answer. \"sudo docker info\" says why."
 }
@@ -218,7 +218,7 @@ docker_free() { # GB free where the containers' files go; nothing when that cann
   else
     root=$($DOCKER info --format '{{.DockerRootDir}}' 2>/dev/null)
     df -Pk "$root" 2>/dev/null || df -Pk "$(dirname "$root")"
-  fi | awk 'NR == 2 {print int($4 / 1048576)}'
+  fi | { read -r _; read -r _ _ _ kb _ && echo $((kb / 1048576)); }
 }
 
 # GB this run needs: the demo's programs (6), what it downloads for itself (9), and its data.
@@ -238,7 +238,7 @@ needs() {
   case $(uname -m) in x86_64|amd64|arm64|aarch64) ;; *) stop "The demo runs on x86-64 and on 64-bit Arm; this is $(uname -m)." ;; esac
   case $OS in
     Darwin) HOST_MB=$(($(sysctl -n hw.memsize) / 1048576)) ;;
-    *) HOST_MB=$(awk '/^MemTotal/ {print int($2 / 1024)}' /proc/meminfo) ;;
+    *) HOST_MB=$(while read -r what kb _; do [ "$what" != MemTotal: ] || echo $((kb / 1024)); done < /proc/meminfo) ;;
   esac
   floor=7400; [ "$OS" != Darwin ] || floor=12000 # a Mac keeps some for itself
   if [ "$HOST_MB" -lt $floor ]; then
@@ -261,14 +261,33 @@ needs() {
   else ok "Docker $($DOCKER version --format '{{.Server.Version}}'), with $gb GB of memory"; fi
 }
 
+# No awk outside the Mac's part: a small Linux can be without it (Fedora's in WSL is).
 listening() { # the ports that something on this machine listens on
   if [ "$OS" = Darwin ]; then lsof -nP -iTCP -sTCP:LISTEN 2>/dev/null | awk 'NR > 1 {n = split($9, a, ":"); print a[n]}'
-  elif have ss; then ss -ltnH | awk '{n = split($4, a, ":"); print a[n]}'
-  else awk 'FNR > 1 && $4 == "0A" {split($2, a, ":"); print a[2]}' /proc/net/tcp /proc/net/tcp6 2>/dev/null | while read -r h; do echo $((0x$h)); done
+  elif have ss; then ss -ltnH | while read -r _ _ _ at _; do echo "${at##*:}"; done
+  else cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | while read -r _ at _ is _; do [ "$is" != 0A ] || echo $((0x${at##*:})); done
   fi
   # Windows' own programs, seen from WSL: the browser would reach them, and not the demo.
   [ $WSL = 0 ] || [ ! -x /mnt/c/Windows/System32/netstat.exe ] || /mnt/c/Windows/System32/netstat.exe -ano -p TCP 2>/dev/null </dev/null |
-    tr -d '\r' | awk '$4 == "LISTENING" {n = split($2, a, ":"); print a[n]}'
+    tr -d '\r' | while read -r _ at _ is _; do [ "$is" != LISTENING ] || echo "${at##*:}"; done
+}
+
+download() { # the demo's image; the dots say that it is still at it
+  printf '  downloading'
+  while :; do sleep 5; printf .; done & dots=$!
+  $DOCKER pull -q "$IMAGE" >/dev/null; got=$?
+  kill $dots; wait $dots 2>/dev/null
+  if [ $got = 0 ]; then say " done"; else say ""; fi
+  return $got
+}
+
+# The first run downloads the databases and the rest from Docker Hub, from inside a container.
+# A firewall in between is found here, and not some minutes later in a log.
+reaches() {
+  $DOCKER volume inspect artio-demo-docker >/dev/null 2>&1 && return
+  why=$($DOCKER run --rm --entrypoint curl "$IMAGE" -sS -o /dev/null -m 20 https://registry-1.docker.io/v2/ 2>&1 < /dev/null) ||
+    stop "This machine reaches the internet and a container on it does not reach Docker Hub: $(printf '%s' "$why" | tail -1)
+The demo downloads its databases from there. A company's firewall or proxy can be in between, or the rules of a second Docker or Podman on this machine: with both here, use the one that was here first."
 }
 
 main() {
@@ -306,7 +325,8 @@ main() {
   needs
   say ""; say "2. Ports, and 3. the demo. Its programs are downloaded first, about 1.6 GB."
   taken=$(listening | sort -un | tr '\n' ' ')
-  $DOCKER pull -q "$IMAGE" >/dev/null || $DOCKER image inspect "$IMAGE" >/dev/null 2>&1 || stop "The demo could not be downloaded from ghcr.io. Is there a proxy or a firewall in between?"
+  download || $DOCKER image inspect "$IMAGE" >/dev/null 2>&1 || stop "The demo could not be downloaded from ghcr.io. Is there a proxy or a firewall in between?"
+  reaches
   $DOCKER run --rm --privileged -v "$SOCK:/var/run/docker.sock" -e ARTIO_TAKEN="$taken" "$IMAGE" "$@" < /dev/null
 }
 
