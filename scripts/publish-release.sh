@@ -23,7 +23,7 @@
 # Environment: TAG (v1.0.0), PLATFORM (1.0.0.0-1), TO (the images' platform
 # tag), IDENTITY (this workflow's signing identity), DIST (the assembled drop:
 # release/ and release-assets.sha256; default dist), NOTES (this release's
-# notes; default release-notes/<TAG>.md, and none when there is no such file),
+# notes; default release-notes/<TAG>.md; without them nothing is published),
 # and RUNNER_TEMP and GITHUB_STEP_SUMMARY when set.
 
 set -euo pipefail
@@ -104,15 +104,16 @@ verify_published() {
   return 1
 }
 
-# What the release page says: this release's own notes, when the commit has
-# them, and the matrix below. An open place in them (@@) stops the release.
+# What the release page says: this release's own notes, and the matrix below.
+# No notes, or an open place in them (@@), stops the release.
 release_page() {
-  if [ -f "$NOTES" ]; then
-    if grep -n '@@' "$NOTES" >&2; then
-      echo "::error::$NOTES still has an open place (@@)" >&2; return 1
-    fi
-    cat "$NOTES"; echo
+  if [ ! -s "$NOTES" ]; then
+    echo "::error::there is no $NOTES: write what this release changes, cures and asks of whoever upgrades" >&2; return 1
   fi
+  if grep -n '@@' "$NOTES" >&2; then
+    echo "::error::$NOTES still has an open place (@@)" >&2; return 1
+  fi
+  cat "$NOTES"; echo
   cat "$DIST/release/COMPONENTS.md"
 }
 

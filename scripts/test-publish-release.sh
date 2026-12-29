@@ -238,6 +238,9 @@ for drop in drop drop-bytes; do
 done
 
 # ---- new tag and draft: drafted, promoted, checked, published -------------
+# A release needs notes of its own.
+mkdir -p "$work/release-notes"
+printf '### New\n\nA text.\n' > "$work/release-notes/v1.0.0.md"
 for start in none draft; do
   w="$work/w-$start"; mkdir -p "$w/tmp"
   empty_world "$w"
@@ -254,18 +257,12 @@ for start in none draft; do
   else bad "$start: not published as built (rc $rc)"; fi
 done
 
-# The release page: the matrix alone without notes; with them the notes first,
-# in the draft already; and nothing at all while the notes have an open place.
-for start in none draft; do
-  if [ "$(cat "$work/w-$start/page")" = '# Components' ]; then ok "$start: without notes the page is the matrix"
-  else bad "$start: the page without notes is not the matrix"; fi
-done
-mkdir -p "$work/release-notes"
+# The release page: the notes first and then the matrix, in the draft already;
+# and nothing at all without notes, or while they have an open place.
 for start in none draft; do
   w="$work/w-notes-$start"; mkdir -p "$w/tmp"
   empty_world "$w"
   if [ "$start" = draft ]; then mkdir -p "$w/release/assets"; echo draft > "$w/release/state"; fi
-  printf '### New\n\nA text.\n' > "$work/release-notes/v1.0.0.md"
   run "$w" "$work/drop"
   if [ "$rc" = 0 ] && [ "$(cat "$w/release/state")" = published ] &&
      [ "$(cat "$w/page")" = "$(printf '### New\n\nA text.\n\n# Components')" ] &&
@@ -280,7 +277,17 @@ run "$w" "$work/drop"
 if [ "$rc" != 0 ] && [ ! -s "$w/writes" ] && grep -F 'open place' "$work/out" > /dev/null; then
   ok "notes with an open place: stopped, nothing written"
 else bad "notes with an open place: not stopped (rc $rc)"; fi
-rm -r "$work/release-notes"
+for notes in none empty; do
+  w="$work/w-notes-$notes-there"; mkdir -p "$w/tmp"
+  empty_world "$w"
+  rm -f "$work/release-notes/v1.0.0.md"
+  [ "$notes" = none ] || : > "$work/release-notes/v1.0.0.md"
+  run "$w" "$work/drop"
+  if [ "$rc" != 0 ] && [ ! -s "$w/writes" ] && grep -F 'there is no release-notes/v1.0.0.md' "$work/out" > /dev/null; then
+    ok "notes: $notes: stopped, nothing written"
+  else bad "notes: $notes: not stopped (rc $rc)"; fi
+done
+printf '### New\n\nA text.\n' > "$work/release-notes/v1.0.0.md"
 
 # A draft whose asset cannot be replaced stays a draft.
 w="$work/w-draft-stuck"; mkdir -p "$w/tmp"
