@@ -185,8 +185,11 @@ mac_own() { # the demo's own machine, made or started
 mac_docker() {
   [ ! -d "$OWN/colima/$MACHINE" ] || { mac_own; return; } # from an earlier time
   if docker_answers; then
-    [ "$(docker_gb)" -lt 7 ] || return 0
-    miss "memory: Docker here has $(docker_gb) GB, and the demo needs 8. It is left as it is."
+    # A demo that is there already goes on where it is.
+    [ -z "$($DOCKER ps -q --filter name='^/?artio-demo$')" ] || return 0
+    if [ "$(docker_gb)" -lt 7 ]; then miss "memory: Docker here has $(docker_gb) GB, and the demo needs 8. It is left as it is."
+    elif ! roomy; then miss "disk: Docker here has $free_gb GB free, and the demo needs $need_gb. It is left as it is."
+    else return 0; fi
     mac_own; return
   fi
   if [ -d /Applications/Docker.app ] && [ -z "${ARTIO_DEMO_NO_DESKTOP:-}" ]; then
@@ -207,6 +210,28 @@ mac_docker() {
 docker_gb() {
   if [ $PODMAN = 1 ]; then echo $(((HOST_MB + 512) / 1024)); return; fi
   echo $((($($DOCKER info --format '{{.MemTotal}}' 2>/dev/null || echo 0) + 536870912) / 1073741824))
+}
+
+docker_free() { # GB free where the containers' files go; nothing when that cannot be told
+  if [ "$OS" = Darwin ]; then $DOCKER run --rm alpine:3 df -Pk / 2>/dev/null < /dev/null
+  elif [ $PODMAN = 1 ]; then df -Pk /var/lib
+  else
+    root=$($DOCKER info --format '{{.DockerRootDir}}' 2>/dev/null)
+    df -Pk "$root" 2>/dev/null || df -Pk "$(dirname "$root")"
+  fi | awk 'NR == 2 {print int($4 / 1048576)}'
+}
+
+# GB this run needs: the demo's programs (6), what it downloads for itself (9), and its data.
+docker_need() {
+  need=20
+  ! $DOCKER image inspect "$IMAGE" >/dev/null 2>&1 || need=$((need - 6))
+  ! $DOCKER volume inspect artio-demo-docker >/dev/null 2>&1 || need=$((need - 9))
+  echo $need
+}
+
+roomy() { # whether Docker here has the disk for it
+  free_gb=$(docker_free); need_gb=$(docker_need)
+  [ -z "$free_gb" ] || [ "$free_gb" -ge "$need_gb" ]
 }
 
 needs() {
@@ -230,6 +255,8 @@ needs() {
   if [ "$gb" -lt 7 ]; then
     stop "Docker has $gb GB of memory, and the demo needs 8."
   fi
+  [ -n "$($DOCKER ps -q --filter name='^/?artio-demo$' 2>/dev/null)" ] || roomy ||
+    stop "There are $free_gb GB of disk free for containers here, and the demo needs $need_gb. Free some, and run the same command again."
   if [ $PODMAN = 1 ]; then ok "Podman $($DOCKER version --format '{{.Client.Version}}'), with $gb GB of memory"
   else ok "Docker $($DOCKER version --format '{{.Server.Version}}'), with $gb GB of memory"; fi
 }
