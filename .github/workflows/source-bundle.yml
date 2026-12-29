@@ -38,6 +38,12 @@ on:
 permissions:
   contents: read
 
+# git ends a transfer that stands still for a minute, by the two settings here. That is not enough: with them one "git fetch" of a checkout stood still for half an
+# hour, and why is not known. So each checkout has three minutes, and when it does not work out there is a second.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   bundle:
     runs-on: ubuntu-latest
@@ -54,7 +60,17 @@ jobs:
             echo "::error::release must be a tag such as v2026.12.16.1"; exit 1
           fi
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: checkout
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.release || github.ref }}
+          submodules: recursive
+          fetch-depth: 1
+      - if: steps.checkout.outcome != 'success'
+        timeout-minutes: 5
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.release || github.ref }}
           submodules: recursive

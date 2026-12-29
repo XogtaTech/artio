@@ -43,7 +43,7 @@ attacker who already controls the host or the account that runs a part.
 ## Known faults of earlier releases
 
 Use the latest platform release. The release page of each earlier one,
-`v1.0.0` to `v1.0.0.105`, begins with its known faults and what to do until
+`v1.0.0` to `v1.0.0.106`, begins with its known faults and what to do until
 you have upgraded: <https://github.com/XogtaTech/artio/releases>. Two of them
 matter most: in every release before `v1.0.0.106`, remains of an erased key can
 stay in the Keyring database's own files and log, and in `v1.0.0.104` and
@@ -53,7 +53,7 @@ Keyring's nightly run, which is off until you do.
 
 ## Security scanning in CI
 
-Every Artio repository runs the same security scan as a gate on each pull
+Every repository with a part of Artio runs the same security scan as a gate on each pull
 request, on each push to `main` and weekly:
 [`.github/workflows/security-scan.yml`](.github/workflows/security-scan.yml)
 in this repository, which each one calls pinned by commit. It runs Semgrep,
@@ -66,7 +66,7 @@ release, and any reachable Go vulnerability. Every tool's SARIF report is kept
 with the run.
 
 From Artio 1.0.0 SP1 (`v1.0.0.100`), the scan blocks the merge, not only the
-check: `main` in every Artio repository is a protected branch whose required
+check: `main` in each of these repositories is a protected branch whose required
 checks are the six security-scan jobs and `ci-required` (the repository's whole
 CI, which always reports, so a documentation-only change is not held up). In
 this platform repository `demo-required` (the demo image built and its demo
@@ -74,8 +74,8 @@ run, on x86-64 and Arm) is required as well. Artio's Avro fork
 (`github.com/xogtatech/avro/v2`) is held to its six security-scan jobs and its
 whole build and test matrix. Administrators are held to the same checks, and
 force-pushes and deletions of `main` are refused. Every SP1 component release,
-and every release in SP1's hotfixes (`v1.0.0.101` to `v1.0.0.106`), was merged
-under these rules.
+every release in SP1's hotfixes (`v1.0.0.101` to `v1.0.0.106`) and every one in
+SP2 (`v1.0.0.200`) was merged under these rules.
 Earlier releases ran the same scans on every pull request but did not enforce
 them on merge.
 

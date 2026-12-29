@@ -54,6 +54,10 @@ permissions:
   contents: read
 
 env:
+  # git ends a transfer that stands still for a minute, by the two settings here. That is not enough: with them one "git fetch" of a checkout stood still for half an
+  # hour, and why is not known. So each checkout has three minutes, and when it does not work out there is a second.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
   SEMGREP_IMAGE: semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
   CHECKOV_IMAGE: bridgecrew/checkov:3.4.15@sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc
   # Directories no tool scans: vendored and third-party code.
@@ -65,13 +69,40 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Check out the repository
+      - &checkout
+        name: Check out the repository
+        id: checkout
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+          persist-credentials: false
+      - &checkout-again
+        name: Check out the repository, once more
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: src
           persist-credentials: false
 
-      - name: Check out the scan scripts
+      - &scripts
+        name: Check out the scan scripts
+        id: scripts
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: _scan
+          sparse-checkout: .github/security-scan
+          persist-credentials: false
+      - &scripts-again
+        name: Check out the scan scripts, once more
+        if: steps.scripts.outcome != 'success'
+        timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
@@ -111,20 +142,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: src
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
-      - name: Check out the scan scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: _scan
-          sparse-checkout: .github/security-scan
-          persist-credentials: false
+      - *scripts
+      - *scripts-again
 
       - name: Find Go modules
         id: mods
@@ -217,20 +239,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: src
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
-      - name: Check out the scan scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: _scan
-          sparse-checkout: .github/security-scan
-          persist-credentials: false
+      - *scripts
+      - *scripts-again
 
       - name: Find Python
         id: py
@@ -313,20 +326,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: src
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
-      - name: Check out the scan scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: _scan
-          sparse-checkout: .github/security-scan
-          persist-credentials: false
+      - *scripts
+      - *scripts-again
 
       - name: Cache the tool downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -403,20 +407,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: src
-          persist-credentials: false
+      - *checkout
+      - *checkout-again
 
-      - name: Check out the scan scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: _scan
-          sparse-checkout: .github/security-scan
-          persist-credentials: false
+      - *scripts
+      - *scripts-again
 
       - name: Cache the tool downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -502,6 +497,18 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out the repository
+        id: checkout
+        timeout-minutes: 3
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+          persist-credentials: false
+          # The whole history for a scheduled (or requested) history scan.
+          fetch-depth: ${{ (github.event_name == 'schedule' || inputs.full_history) && '0' || '1' }}
+      - name: Check out the repository, once more
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 5
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: src
@@ -509,14 +516,8 @@ jobs:
           # The whole history for a scheduled (or requested) history scan.
           fetch-depth: ${{ (github.event_name == 'schedule' || inputs.full_history) && '0' || '1' }}
 
-      - name: Check out the scan scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: _scan
-          sparse-checkout: .github/security-scan
-          persist-credentials: false
+      - *scripts
+      - *scripts-again
 
       - name: Cache the tool downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
