@@ -36,6 +36,9 @@ function Start-ArtioDemo {
         Write-Host ''; Write-Host 'Nothing was changed. When it is there, run the same command again.'
         return $false
     }
+    # A window from before Docker Desktop's installation does not know its command yet.
+    $bin = Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin'
+    if (-not (Get-Command docker -ErrorAction SilentlyContinue) -and (Test-Path $bin)) { $env:Path += ";$bin" }
     function DesktopAnswers {
         if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { return $false }
         docker info 2>$null | Out-Null
@@ -165,7 +168,7 @@ WSL would take half of this computer's $ram GB of memory, and the demo needs 8. 
         Write-Host "  ok       Docker Desktop, with $gb GB of memory"
         Write-Host ''; Write-Host '2. Ports, and 3. the demo. Its programs are downloaded first, about 1.6 GB.'
         $taken = (Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty LocalPort | Sort-Object -Unique) -join ' '
-        docker pull -q $image | Out-Null
+        docker pull $image
         docker run --rm --privileged -v $sock -e "ARTIO_TAKEN=$taken" $image @words
         return
     }
@@ -173,7 +176,8 @@ WSL would take half of this computer's $ram GB of memory, and the demo needs 8. 
     Write-Host "  ok       WSL, with the Linux called $distro"
     # Windows ends a distribution that none of its programs uses, and the demo with it. This
     # one, without a window, waits for the demo to come (an hour at most) and then for its end.
-    Start-Process -WindowStyle Hidden -FilePath $wsl -ArgumentList "-d $distro -u root -- sh -c `"n=0; until docker wait artio-demo; do n=`$((n+1)); [ `$n -lt 720 ] || exit; sleep 5; done`"" | Out-Null
+    # No $ in it: wsl.exe gives the line to a shell of its own first, which would read that as its own.
+    Start-Process -WindowStyle Hidden -FilePath $wsl -ArgumentList "-d $distro -u root -- sh -c `"timeout 3600 sh -c 'until docker inspect artio-demo; do sleep 5; done' >/dev/null 2>&1 && docker wait artio-demo`"" | Out-Null
     # It was agreed to above, so the script in there does not ask again. root, as Docker in WSL is an administrator's.
     & $wsl -d $distro -u root -- sh -c "command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq curl ca-certificates; } >/dev/null 2>&1; curl -fsSL $script | ARTIO_DEMO_FROM_WINDOWS=1 ARTIO_DEMO_IMAGE=$image sh -s -- --yes $($words -join ' ')"
 }
