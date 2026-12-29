@@ -86,8 +86,8 @@ it. Each repository builds on its own, with its sibling modules required by
 version, and most commands install from their module path:
 
     go install github.com/xogtatech/artio-etl/cmd/artio-etl@v1.7.5
-    go install github.com/xogtatech/artio-ingest/artio-run/cmd/artio-run@v1.8.4
-    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@v1.8.5
+    go install github.com/xogtatech/artio-ingest/artio-run/cmd/artio-run@v1.9.0
+    go install github.com/xogtatech/artio-ingest/artio-extract/cmd/artio-extract@v1.9.0
     go install github.com/xogtatech/artio-ingest/artio-decode/cmd/artio-decode@v1.3.4
     go install github.com/xogtatech/mainframeconv/cmd/mainframeconv@v1.5.1
 
@@ -99,8 +99,8 @@ module path, `github.com/xogtatech/avro/v2` (v2.32.0), so every one of them
 installs by version as above.
 
 A command's module has a version of its own, which moves only when that
-module changes: artio-ingest v1.12.0 ships artio-extract v1.8.5, artio-run
-v1.8.4, artio-load v1.6.3, artio-ship v1.6.1 and artio-decode v1.3.4, and
+module changes: artio-ingest v1.13.0 ships artio-extract v1.9.0, artio-run
+v1.9.0, artio-load v1.6.4, artio-ship v1.6.1 and artio-decode v1.3.4, and
 its CHANGELOG lists the module versions in each release.
 
 Already cloned without them:
@@ -139,7 +139,8 @@ service pack 700, build 158.
 
 - The platform tag on this repository is `v1.0.0` for GA, `v1.0.0.100` for
   its first service pack, and `v1.0.0.101` and up for that service
-  pack's cumulative hotfixes.
+  pack's cumulative hotfixes. `v1.0.0.200` is the second service pack. A
+  release with new features is a service pack; a hotfix only corrects.
 - Every artifact of one drop carries `<part's version>.<platform>.<service
   pack>-<build>`: its `-version` output, image tags and OCI annotations, Helm
   `appVersion`, the estate archives and the DR JAR. Go module tags and the

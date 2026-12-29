@@ -40,6 +40,7 @@ cat > "$bin/gh" <<'EOF'
 #!/usr/bin/env bash
 set -eu
 . "$(dirname "$0")/_count"
+page() { while [ $# -gt 0 ]; do [ "$1" != --notes-file ] || cp "$2" "$WORLD/page"; shift; done; }
 [ "$1" = release ] || { echo "gh $*: not faked" >&2; exit 2; }
 op=$2; shift 2
 case $op in
@@ -50,10 +51,10 @@ case $op in
     [ -f "$WORLD/release/state" ] || { echo "release not found" >&2; exit 1; }
     dir=$3; mkdir -p "$dir"; cp "$WORLD/release/assets/"* "$dir/" ;;
   create)
-    echo "gh release create $*" >> "$WORLD/writes"
+    echo "gh release create $*" >> "$WORLD/writes"; page "$@"
     mkdir -p "$WORLD/release/assets"; echo draft > "$WORLD/release/state" ;;
   edit)
-    echo "gh release edit $*" >> "$WORLD/writes"
+    echo "gh release edit $*" >> "$WORLD/writes"; page "$@"
     case " $* " in *" --draft=false "*) echo published > "$WORLD/release/state" ;; esac ;;
   upload)
     echo "gh release upload $*" >> "$WORLD/writes"
@@ -252,6 +253,34 @@ for start in none draft; do
     ok "$start: drafted, promoted, signed, attested, checked and published"
   else bad "$start: not published as built (rc $rc)"; fi
 done
+
+# The release page: the matrix alone without notes; with them the notes first,
+# in the draft already; and nothing at all while the notes have an open place.
+for start in none draft; do
+  if [ "$(cat "$work/w-$start/page")" = '# Components' ]; then ok "$start: without notes the page is the matrix"
+  else bad "$start: the page without notes is not the matrix"; fi
+done
+mkdir -p "$work/release-notes"
+for start in none draft; do
+  w="$work/w-notes-$start"; mkdir -p "$w/tmp"
+  empty_world "$w"
+  if [ "$start" = draft ]; then mkdir -p "$w/release/assets"; echo draft > "$w/release/state"; fi
+  printf '### New\n\nA text.\n' > "$work/release-notes/v1.0.0.md"
+  run "$w" "$work/drop"
+  if [ "$rc" = 0 ] && [ "$(cat "$w/release/state")" = published ] &&
+     [ "$(cat "$w/page")" = "$(printf '### New\n\nA text.\n\n# Components')" ] &&
+     [ "$(grep -c -e --notes-file "$w/writes")" = 1 ] && head -1 "$w/writes" | grep -e --notes-file > /dev/null; then
+    ok "$start: the notes and then the matrix, from the draft on"
+  else bad "$start: the page is not the notes and the matrix (rc $rc)"; fi
+done
+w="$work/w-notes-open"; mkdir -p "$w/tmp"
+empty_world "$w"
+printf 'Nights: @@NIGHTS@@\n' > "$work/release-notes/v1.0.0.md"
+run "$w" "$work/drop"
+if [ "$rc" != 0 ] && [ ! -s "$w/writes" ] && grep -F 'open place' "$work/out" > /dev/null; then
+  ok "notes with an open place: stopped, nothing written"
+else bad "notes with an open place: not stopped (rc $rc)"; fi
+rm -r "$work/release-notes"
 
 # A draft whose asset cannot be replaced stays a draft.
 w="$work/w-draft-stuck"; mkdir -p "$w/tmp"

@@ -22,14 +22,16 @@
 #
 # Environment: TAG (v1.0.0), PLATFORM (1.0.0.0-1), TO (the images' platform
 # tag), IDENTITY (this workflow's signing identity), DIST (the assembled drop:
-# release/ and release-assets.sha256; default dist), and RUNNER_TEMP and
-# GITHUB_STEP_SUMMARY when set.
+# release/ and release-assets.sha256; default dist), NOTES (this release's
+# notes; default release-notes/<TAG>.md, and none when there is no such file),
+# and RUNNER_TEMP and GITHUB_STEP_SUMMARY when set.
 
 set -euo pipefail
 export LC_ALL=C
 
 : "${TAG:?}" "${PLATFORM:?}" "${TO:?}" "${IDENTITY:?}"
 DIST=${DIST:-dist}
+NOTES=${NOTES:-release-notes/$TAG.md}
 TMP=${RUNNER_TEMP:-$(mktemp -d)}
 SUMMARY=${GITHUB_STEP_SUMMARY:-/dev/null}
 PROMOTION=https://xogtatech.com/artio/platform-promotion/v1
@@ -102,10 +104,23 @@ verify_published() {
   return 1
 }
 
+# What the release page says: this release's own notes, when the commit has
+# them, and the matrix below. An open place in them (@@) stops the release.
+release_page() {
+  if [ -f "$NOTES" ]; then
+    if grep -n '@@' "$NOTES" >&2; then
+      echo "::error::$NOTES still has an open place (@@)" >&2; return 1
+    fi
+    cat "$NOTES"; echo
+  fi
+  cat "$DIST/release/COMPONENTS.md"
+}
+
 draft_and_attach() {
+  release_page > "$TMP/page.md" || return 1
   case $1 in
-    none) gh release create "$TAG" --draft --verify-tag --title "Artio $TAG" --notes-file "$DIST/release/COMPONENTS.md" ;;
-    draft) gh release edit "$TAG" --title "Artio $TAG" --notes-file "$DIST/release/COMPONENTS.md" ;;
+    none) gh release create "$TAG" --draft --verify-tag --title "Artio $TAG" --notes-file "$TMP/page.md" ;;
+    draft) gh release edit "$TAG" --title "Artio $TAG" --notes-file "$TMP/page.md" ;;
   esac
   gh release upload "$TAG" "$DIST"/release/* --clobber
   note "release $TAG: $1 before this run, assets attached to the draft"
