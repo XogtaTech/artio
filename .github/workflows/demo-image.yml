@@ -244,6 +244,16 @@ jobs:
           path: run-logs
           retention-days: 14
 
+      # What demo.sh and demo.ps1 end in: given the machine's Docker the image finds the
+      # demo that is here, shows it, and stops it.
+      - name: The one command finds the demo, and stops it
+        timeout-minutes: 5
+        run: |
+          one() { docker run --rm --privileged -v /var/run/docker.sock:/var/run/docker.sock "$REF" "$@"; }
+          out=$(one); grep -q 'it is here already' <<<"$out"; grep -q '^  every step passed' <<<"$out"
+          one stop; [ -z "$(docker ps -aq --filter name=artio-demo)" ]
+          docker volume inspect artio-demo-docker >/dev/null
+
       - name: Push
         if: env.PUBLISH == 'true'
         run: |
