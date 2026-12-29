@@ -214,6 +214,9 @@ def check(root: Path, m: dict, offline: bool = False) -> list[str]:
     readme = root / README
     if readme.exists() and render_readme(readme.read_text(), m) != readme.read_text():
         errors.append(f"{README}: it names other releases than {MANIFEST}; run scripts/platform.py readme")
+    notes_file = root / "release-notes" / f"{platform_tag(m)}.md"
+    if not notes_file.is_file() or not notes_file.read_text().strip():
+        errors.append(f"release-notes/{notes_file.name}: missing; it says what this release changes, cures and asks of whoever upgrades")
     return errors + check_protection(root, m)
 
 

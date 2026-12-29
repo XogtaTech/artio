@@ -42,14 +42,17 @@ attacker who already controls the host or the account that runs a part.
 
 ## Known faults of earlier releases
 
-Use the latest platform release. The release page of each earlier one,
-`v1.0.0` to `v1.0.0.106`, begins with its known faults and what to do until
-you have upgraded: <https://github.com/XogtaTech/artio/releases>. Two of them
-matter most: in every release before `v1.0.0.106`, remains of an erased key can
-stay in the Keyring database's own files and log, and in `v1.0.0.104` and
-`v1.0.0.105` a vault with its keys in a KMS can lose them after a key set was
-damaged on the disk. In `v1.0.0.106` the remains go once you have set up the
-Keyring's nightly run, which is off until you do.
+Use the latest platform release. The release page of each earlier one from
+`v1.0.0` on begins with its known faults and what to do until you have
+upgraded: <https://github.com/XogtaTech/artio/releases>. (`v1.0.0.101` is a
+tag alone: it was never published as a release. Do not build from it.) Three
+of them matter most: in every release before `v1.0.0.200`, a run could
+replace an earlier run's file, and rows with it, in the cases that the page
+of `v1.0.0.106` names; in every release before `v1.0.0.106`, remains of an
+erased key can stay in the Keyring database's own files and log, and in
+`v1.0.0.104` and `v1.0.0.105` a vault with its keys in a KMS can lose them
+after a key set was damaged on the disk. From `v1.0.0.106` on the remains go
+once you have set up the Keyring's nightly run, which is off until you do.
 
 ## Security scanning in CI
 
