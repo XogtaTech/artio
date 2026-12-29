@@ -3,7 +3,7 @@
 # ghcr.io/xogtatech/artio-demo, for x86-64 and Arm both.
 #
 # An image is named by what it is made of: build-<key>, where the key is a hash
-# of every submodule pin. A change that leaves them as they were (a README, the platform page) builds nothing, and a merge or a
+# of every submodule pin, and of demo-scripts.txt. A change that leaves them as they were (a README, the platform page) builds nothing, and a merge or a
 # release whose pins a pull request already built and tested promotes that
 # image in seconds rather than building it again. So `latest` is the very image
 # that passed, not a rebuild of the same code.
@@ -19,7 +19,8 @@
 #   pull request      pr-<number>, when it built something new (not from a
 #                     fork, whose token cannot write packages: that builds
 #                     and runs the demo, and publishes nothing)
-#   push to main      edge
+#   push to main      edge; and latest, when demo-scripts.txt gives the current
+#                     platform release newer demo scripts (below)
 #   tag v<version>    <version> and latest; a platform tag (the one
 #                     platform.json names, such as v1.0.0 or v1.0.0.100) also
 #                     <platform string> (1.0.0.0-1), and all three name the
@@ -28,6 +29,12 @@
 #                     io.xogtatech.artio.platform): its config is rewritten,
 #                     its layers are the tested ones, nothing is rebuilt
 #   manual run        the tag it is given (default edge)
+#
+# demo-scripts.txt lets the demo be mended between platform releases. It names
+# a commit of artio-ingest's main, whose deploy/platform-demo, deploy/marquez and
+# deploy/observability are taken in place of the pinned ones: how the demo is started and
+# shown, and none of Artio's programs, which stay the release's. The file goes with the next
+# release, whose pin has those scripts. The version tags are never moved.
 #
 # It signs in with the workflow's own GITHUB_TOKEN: no personal credential.
 
@@ -75,6 +82,8 @@ jobs:
       tag: ${{ steps.plan.outputs.tag }}
       build: ${{ steps.plan.outputs.build }}
       platform: ${{ steps.plan.outputs.platform }}
+      scripts: ${{ steps.plan.outputs.scripts }}
+      latest: ${{ steps.plan.outputs.latest }}
     steps:
       - id: checkout
         timeout-minutes: 3
@@ -92,7 +101,21 @@ jobs:
         run: |
           # The parts at the commits this repository pins: they are the whole
           # image (its Dockerfile is in artio-ingest, pinned like the rest).
-          key=$(git ls-tree -r HEAD | awk '$2 == "commit" {print $3, $4}' | sha256sum | cut -c1-16)
+          pins() { git ls-tree -r "$1" | awk '$2 == "commit" {print $3, $4}'; }
+          scripts=""; latest=false
+          if [ -f demo-scripts.txt ]; then
+            scripts=$(grep -v '^#' demo-scripts.txt | tr -d '[:space:]')
+            [[ $scripts =~ ^[0-9a-f]{40}$ ]] || { echo "::error::demo-scripts.txt has to name one commit of artio-ingest"; exit 1; }
+            on=$(gh api "repos/$GITHUB_REPOSITORY_OWNER/artio-ingest/compare/$scripts...main" --jq .status)
+            case $on in ahead|identical) ;; *) echo "::error::$scripts is not on artio-ingest's main"; exit 1 ;; esac
+            # Only the release that is out gets them as latest: its very pins.
+            if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+              release=$(python3 scripts/platform.py tag)
+              git fetch -q --depth 1 origin "refs/tags/$release:refs/tags/$release"
+              [ "$(pins "refs/tags/$release")" != "$(pins HEAD)" ] || latest=true
+            fi
+          fi
+          key=$({ pins HEAD; [ -z "$scripts" ] || echo "$scripts demo-scripts"; } | sha256sum | cut -c1-16)
           case "$GITHUB_EVENT_NAME" in
             pull_request) t="pr-$PR" ;;
             push) if [ "$GITHUB_REF_TYPE" = tag ]; then t=${GITHUB_REF_NAME#v}; else t=edge; fi ;;
@@ -114,8 +137,9 @@ jobs:
           else
             build=true; echo "build-$key is new: building and testing it" >> "$GITHUB_STEP_SUMMARY"
           fi
-          printf 'key=%s\ntag=%s\nbuild=%s\n' "$key" "$t" "$build" | tee -a "$GITHUB_OUTPUT"
+          printf 'key=%s\ntag=%s\nbuild=%s\nscripts=%s\nlatest=%s\n' "$key" "$t" "$build" "$scripts" "$latest" | tee -a "$GITHUB_OUTPUT"
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
           INPUT_TAG: ${{ inputs.tag }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -150,6 +174,19 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
+      - name: The demo's own scripts
+        if: needs.plan.outputs.scripts != ''
+        working-directory: artio-ingest
+        env:
+          SCRIPTS: ${{ needs.plan.outputs.scripts }}
+        run: |
+          git fetch -q --depth 1 origin "$SCRIPTS"
+          for d in deploy/platform-demo deploy/marquez deploy/observability; do
+            rm -rf "$d"; git checkout -q "$SCRIPTS" -- "$d"
+          done
+          git status --short | head -40
+          [ -z "$(git diff --cached --name-only | grep -vE '^deploy/(platform-demo|marquez|observability)/' || true)" ]
+
       # The build unpacks about 6 GB and the demo pulls about 8.5 GB more;
       # the hosted runner starts with less free than that.
       - name: Make room
@@ -157,13 +194,6 @@ jobs:
 
       - name: Build
         run: docker build -f artio-ingest/deploy/platform-demo/docker/Dockerfile -t "$REF" .
-
-      # Marquez, the demo's lineage service, publishes x86-64 images only. On a
-      # Mac, Docker Desktop and Colima run them through Rosetta or QEMU; the
-      # Arm runner needs the same once, or Marquez never starts.
-      - name: x86-64 emulation for Marquez
-        if: matrix.arch == 'arm64'
-        run: docker run --privileged --rm tonistiigi/binfmt:qemu-v9.2.2@sha256:1b804311fe87047a4c96d38b4b3ef6f62fca8cd125265917a9e3dc3c996c39e6 --install amd64
 
       - name: Run the quickest demo in the image
         timeout-minutes: 75
@@ -261,6 +291,7 @@ jobs:
           src="$IMAGE:build-$KEY"
           extra=()
           [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_EVENT_NAME" = push ] && extra=(-t "$IMAGE:latest")
+          [ "$LATEST" != true ] || extra=(-t "$IMAGE:latest")
           if [ -n "$PLATFORM" ]; then
             # The platform's stamp is a label, so it is in each architecture's
             # config. The image's manifests use Docker's media types, which
@@ -284,6 +315,7 @@ jobs:
           KEY: ${{ needs.plan.outputs.key }}
           TAG: ${{ needs.plan.outputs.tag }}
           BUILT: ${{ needs.plan.outputs.build }}
+          LATEST: ${{ needs.plan.outputs.latest }}
           PLATFORM: ${{ needs.plan.outputs.platform }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
