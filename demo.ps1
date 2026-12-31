@@ -13,13 +13,25 @@
 #   2. Ports: one that a program here already uses is replaced by a free one.
 #   3. The demo, and its addresses.
 #
+# What it is allowed to do here: the demo runs a Docker of its own inside its container, so
+# that container is started with --privileged, and the short one that starts it is given
+# Docker's socket. Both amount to root in the Linux that Docker runs in: Docker Desktop's,
+# or the WSL distribution. Both can reach the files of your Windows user; the demo uses
+# none of them. If that is too much for this machine, use a virtual machine or a spare one.
+# The image is named below by its SHA-256 digest, so what runs is the very image that
+# passed the demo in CI, and a changed one is refused.
+#
 # To stop it, or to remove all of it, set the word first:
 #   $env:ARTIO_DEMO='stop';   irm https://downloads.xogtatech.com/demo.ps1 | iex
 #   $env:ARTIO_DEMO='remove'; irm https://downloads.xogtatech.com/demo.ps1 | iex
 # In the same way 'all', or the demo's own options. $env:ARTIO_DEMO_YES='1' answers yes.
 
 function Start-ArtioDemo {
-    $image = if ($env:ARTIO_DEMO_IMAGE) { $env:ARTIO_DEMO_IMAGE } else { 'ghcr.io/xogtatech/artio-demo' }
+    $repo = 'ghcr.io/xogtatech/artio-demo'
+    # The same digest is in demo.sh; scripts/demo-pin.sh checks both, and sets a new one.
+    $image = if ($env:ARTIO_DEMO_IMAGE) { $env:ARTIO_DEMO_IMAGE } else { "$repo@sha256:cd5e012a7faf9c3a6bb2b7a9980b817c2c80995f59de6d1c41af5a780507da63" }
+    # demo.sh, run in WSL, has the digest itself; it is told only of an image that you chose.
+    $chosen = if ($env:ARTIO_DEMO_IMAGE) { "ARTIO_DEMO_IMAGE=$image " } else { '' }
     $script = if ($env:ARTIO_DEMO_SCRIPT) { $env:ARTIO_DEMO_SCRIPT } else { 'https://downloads.xogtatech.com/demo.sh' }
     $yes = $env:ARTIO_DEMO_YES -eq '1'
     $words = @(); if ($env:ARTIO_DEMO) { $words = @($env:ARTIO_DEMO -split '\s+' | Where-Object { $_ }) }
@@ -77,12 +89,14 @@ function Start-ArtioDemo {
 
     if ($words.Count -gt 0 -and ($words[0] -eq 'stop' -or $words[0] -eq 'remove')) {
         if ($desktop) {
-            docker image inspect $image 2>$null | Out-Null
-            if ($LASTEXITCODE -ne 0) { Write-Host 'The demo is not here.'; return }
-            docker run --rm --privileged -v $sock $image $words[0]
-            if ($words[0] -eq 'remove') { docker rmi $image 2>$null | Out-Null; Write-Host 'Its image is removed as well. Docker itself stays.' }
+            # This script's image, and those that an earlier one of it brought.
+            $here = @(if ($env:ARTIO_DEMO_IMAGE) { docker image inspect --format '{{.Id}}' $image 2>$null } else { docker images --no-trunc --format '{{.ID}}' $repo 2>$null | Sort-Object -Unique })
+            if ($here.Count -eq 0) { Write-Host 'The demo is not here.'; return }
+            docker run --rm --privileged -v $sock $here[0] $words[0]
+            if ($LASTEXITCODE -ne 0) { return }
+            if ($words[0] -eq 'remove') { foreach ($i in $here) { docker rmi $i 2>$null | Out-Null }; Write-Host 'Its image is removed as well. Docker itself stays.' }
         } elseif ($distro) {
-            & $wsl -d $distro -u root -- sh -c "curl -fsSL $script | ARTIO_DEMO_IMAGE=$image sh -s -- $($words[0])"
+            & $wsl -d $distro -u root -- sh -c "curl -fsSL $script | ${chosen}sh -s -- $($words[0])"
             if ($words[0] -eq 'remove' -and $distro -eq $own) {
                 & $wsl --unregister $own | Out-Null
                 if (Test-Path $folder) { Remove-Item -Recurse -Force $folder }
@@ -167,6 +181,7 @@ WSL would take half of this computer's $ram GB of memory, and the demo needs 8. 
         }
         Write-Host "  ok       Docker Desktop, with $gb GB of memory"
         Write-Host ''; Write-Host '2. Ports, and 3. the demo. Its programs are downloaded first, about 1.6 GB.'
+        Write-Host "  Its container runs with --privileged and is started through Docker's socket: root, where Docker runs."
         $taken = (Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty LocalPort | Sort-Object -Unique) -join ' '
         docker pull $image
         docker run --rm --privileged -v $sock -e "ARTIO_TAKEN=$taken" $image @words
@@ -179,7 +194,7 @@ WSL would take half of this computer's $ram GB of memory, and the demo needs 8. 
     # No $ in it: wsl.exe gives the line to a shell of its own first, which would read that as its own.
     Start-Process -WindowStyle Hidden -FilePath $wsl -ArgumentList "-d $distro -u root -- sh -c `"timeout 3600 sh -c 'until docker inspect artio-demo; do sleep 5; done' >/dev/null 2>&1 && docker wait artio-demo`"" | Out-Null
     # It was agreed to above, so the script in there does not ask again. root, as Docker in WSL is an administrator's.
-    & $wsl -d $distro -u root -- sh -c "command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq curl ca-certificates; } >/dev/null 2>&1; curl -fsSL $script | ARTIO_DEMO_FROM_WINDOWS=1 ARTIO_DEMO_IMAGE=$image sh -s -- --yes $($words -join ' ')"
+    & $wsl -d $distro -u root -- sh -c "command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq curl ca-certificates; } >/dev/null 2>&1; curl -fsSL $script | ARTIO_DEMO_FROM_WINDOWS=1 ${chosen}sh -s -- --yes $($words -join ' ')"
 }
 
 Start-ArtioDemo

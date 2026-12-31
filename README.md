@@ -21,12 +21,13 @@ On Windows, in PowerShell:
 
 It looks at what the demo needs and asks before it installs or starts anything; then it
 finds free ports and starts the whole platform. It works with Docker's free engine, Podman,
-Rancher Desktop, Colima or Docker Desktop, and never installs Docker Desktop itself. It takes about 15
-minutes, longer on a slow connection, 8 GB of memory (12 are better) and 20 GB of
+Rancher Desktop, Colima or Docker Desktop, and never installs Docker Desktop itself. It takes 10 to
+25 minutes, by the machine and its connection, 8 GB of memory (12 are better) and 20 GB of
 free disk. At the end it shows one customer and one card as the bank has them and as
 they are in the lake, and leaves five consoles open to look at. The two scripts are
-[`demo.sh`](demo.sh) and [`demo.ps1`](demo.ps1); read them first, if you like. The same with
-Docker alone:
+[`demo.sh`](demo.sh) and [`demo.ps1`](demo.ps1); read them first, if you like. The demo's container runs with `--privileged` and is
+started through Docker's socket, which is root on the machine that Docker runs on; the scripts
+name its image by SHA-256 digest. The same with Docker alone:
 
     docker run --rm --privileged -v /var/run/docker.sock:/var/run/docker.sock ghcr.io/xogtatech/artio-demo
 

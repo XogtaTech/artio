@@ -13,6 +13,15 @@
 #   2. Ports: one that something here already uses is replaced by a free one.
 #   3. The demo, in a container of its own, and its addresses.
 #
+# What it is allowed to do here: the demo runs a Docker of its own inside its container, so
+# that container is started with --privileged, and the short one that starts it is given
+# this machine's Docker socket. Both amount to root on the machine that Docker runs on: on
+# Linux this one, on a Mac Docker's virtual machine, which can also reach the folders that
+# it shares with the Mac (your home folder, as a rule). The demo uses none of them. If that
+# is too much for this machine, use a virtual machine or a spare one.
+# The image is named below by its SHA-256 digest, so what runs is the very image that
+# passed the demo in CI, and a changed one is refused.
+#
 # With options:  curl -fsSL https://downloads.xogtatech.com/demo.sh | sh -s -- stop
 #   stop      stops the demo; what it downloaded stays for the next time
 #   remove    stops it and removes its data, its downloads and its image
@@ -21,7 +30,9 @@
 # Anything else goes to the demo as it is (--sources postgres,mysql ...).
 set -u
 
-IMAGE=${ARTIO_DEMO_IMAGE:-ghcr.io/xogtatech/artio-demo}
+REPO=ghcr.io/xogtatech/artio-demo
+# The same digest is in demo.ps1; scripts/demo-pin.sh checks both, and sets a new one.
+IMAGE=${ARTIO_DEMO_IMAGE:-$REPO@sha256:cd5e012a7faf9c3a6bb2b7a9980b817c2c80995f59de6d1c41af5a780507da63}
 YES=${ARTIO_DEMO_YES:-0}
 DOCKER=docker SOCK=/var/run/docker.sock PODMAN=0 SUDO="" OS="" WSL=0
 
@@ -217,7 +228,8 @@ docker_free() { # GB free where the containers' files go; nothing when that cann
   elif [ $PODMAN = 1 ]; then df -Pk /var/lib
   else
     root=$($DOCKER info --format '{{.DockerRootDir}}' 2>/dev/null)
-    df -Pk "$root" 2>/dev/null || df -Pk "$(dirname "$root")"
+    [ -e "$root" ] || root=$(dirname "$root")
+    df -Pk "$root" 2>/dev/null
   fi | { read -r _; read -r _ _ _ kb _ && echo $((kb / 1048576)); }
 }
 
@@ -232,6 +244,22 @@ docker_need() {
 roomy() { # whether Docker here has the disk for it
   free_gb=$(docker_free); need_gb=$(docker_need)
   [ -z "$free_gb" ] || [ "$free_gb" -ge "$need_gb" ]
+}
+
+# What is free at this moment, on Linux: a warning only, as what other programs hold can be
+# given back, and an older kernel does not say it.
+memory_now() {
+  [ "$OS" = Linux ] || return 0
+  [ -z "$($DOCKER ps -q --filter name='^/?artio-demo$' 2>/dev/null)" ] || return 0
+  free_mb=$(while read -r what kb _; do [ "$what" != MemAvailable: ] || echo $((kb / 1024)); done < /proc/meminfo)
+  [ -z "$free_mb" ] || [ "$free_mb" -ge 7000 ] ||
+    say "  note     $((free_mb / 1024)) GB of that is free at the moment, and the demo uses up to 8. If it is slow or a step fails, close other programs and run it again."
+}
+
+# The demo's images that are here: this script's, and those that an earlier one of it brought.
+images_here() {
+  if [ -n "${ARTIO_DEMO_IMAGE:-}" ]; then $DOCKER image inspect --format '{{.Id}}' "$IMAGE" 2>/dev/null
+  else $DOCKER images --no-trunc --format '{{.ID}}' "$REPO" 2>/dev/null | sort -u; fi
 }
 
 needs() {
@@ -259,6 +287,7 @@ needs() {
     stop "There are $free_gb GB of disk free for containers here, and the demo needs $need_gb. Free some, and run the same command again."
   if [ $PODMAN = 1 ]; then ok "Podman $($DOCKER version --format '{{.Client.Version}}'), with $gb GB of memory"
   else ok "Docker $($DOCKER version --format '{{.Server.Version}}'), with $gb GB of memory"; fi
+  memory_now
 }
 
 # No awk outside the Mac's part: a small Linux can be without it (Fedora's in WSL is).
@@ -316,14 +345,15 @@ main() {
         have docker || stop "Neither Docker nor Podman is here, so there is no demo to $1."
         docker_answers || { [ -z "$SUDO" ] || DOCKER="sudo docker"; docker_answers; } || stop "Docker does not answer, so the demo is not running."
       fi
-      $DOCKER image inspect "$IMAGE" >/dev/null 2>&1 || { say "The demo is not here."; exit 0; }
-      $DOCKER run --rm --privileged -v "$SOCK:/var/run/docker.sock" "$IMAGE" "$1" || exit 1
-      [ "$1" != remove ] || { $DOCKER rmi "$IMAGE" >/dev/null 2>&1; say "Its image is removed as well. What runs containers here stays."; }
+      here=$(images_here); [ -n "$here" ] || { say "The demo is not here."; exit 0; }
+      $DOCKER run --rm --privileged -v "$SOCK:/var/run/docker.sock" "$(printf '%s\n' "$here" | head -1)" "$1" || exit 1
+      [ "$1" != remove ] || { for i in $here; do $DOCKER rmi "$i" >/dev/null 2>&1; done; say "Its image is removed as well. What runs containers here stays."; }
       exit 0 ;;
   esac
   [ -n "${ARTIO_DEMO_FROM_WINDOWS:-}" ] || { say "Artio's demo: a bank's data, protected before it reaches the lake."; say ""; say "1. What the demo needs"; }
   needs
   say ""; say "2. Ports, and 3. the demo. Its programs are downloaded first, about 1.6 GB."
+  say "  Its container runs with --privileged and is started through Docker's socket: root, where Docker runs."
   taken=$(listening | sort -un | tr '\n' ' ')
   download || $DOCKER image inspect "$IMAGE" >/dev/null 2>&1 || stop "The demo could not be downloaded from ghcr.io. Is there a proxy or a firewall in between?"
   reaches

@@ -96,6 +96,8 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 1
+      - name: demo.sh and demo.ps1 name one image, and it is there
+        run: scripts/demo-pin.sh check
       - name: What this image is made of, and whether it exists
         id: plan
         run: |
