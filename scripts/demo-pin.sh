@@ -11,7 +11,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 REPO=ghcr.io/xogtatech/artio-demo
-pin() { grep -oE '@sha256:[0-9a-f]{64}' "$1" | cut -c2-; }
+# The demo's own alone: demo.sh names a second image by digest (SMALL).
+pin() { grep -oE '(REPO|repo)@sha256:[0-9a-f]{64}' "$1" | cut -d@ -f2; }
 case ${1:-} in
   check)
     a=$(pin demo.sh); b=$(pin demo.ps1)
@@ -25,7 +26,7 @@ case ${1:-} in
   set)
     printf '%s\n' "${2:-}" | grep -qxE 'sha256:[0-9a-f]{64}' || { echo "usage: $0 set sha256:<64 hex digits>"; exit 1; }
     for f in demo.sh demo.ps1; do
-      sed "s/@sha256:[0-9a-f]\{64\}/@$2/" "$f" > "$f.new" && cat "$f.new" > "$f" && rm "$f.new"
+      sed "s/\([Rr][Ee][Pp][Oo]\)@sha256:[0-9a-f]\{64\}/\1@$2/" "$f" > "$f.new" && cat "$f.new" > "$f" && rm "$f.new"
     done
     "$0" check ;;
   *) echo "usage: $0 check | set <digest>"; exit 1 ;;

@@ -61,11 +61,12 @@ request, on each push to `main` and weekly:
 [`.github/workflows/security-scan.yml`](.github/workflows/security-scan.yml)
 in this repository, which each one calls pinned by commit. It runs Semgrep,
 gosec, govulncheck, Bandit, pip-audit, Trivy, OSV-Scanner, Checkov, hadolint,
-ShellCheck, actionlint and gitleaks (the full git history on the weekly run),
+ShellCheck, PSScriptAnalyzer, actionlint and gitleaks (the full git history on the weekly run),
 each at a pinned version and checksum. The pull request fails on any code or
 configuration finding at medium severity or above that is not suppressed with
 a stated reason, any dependency advisory at medium or above that has a fixed
-release, and any reachable Go vulnerability. Every tool's SARIF report is kept
+release, one at high or above without a fix unless the repository says in
+writing why it waits for one, and any reachable Go vulnerability. Every tool's SARIF report is kept
 with the run.
 
 From Artio 1.0.0 SP1 (`v1.0.0.100`), the scan blocks the merge, not only the

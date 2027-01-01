@@ -9,19 +9,22 @@
 # It runs the tools and flags of the platform's static security scan:
 #
 #   Semgrep (p/default)       code; honours the repository's .semgrepignore
-#   gosec, govulncheck        every Go module, nested ones included
+#   gosec, govulncheck        every Go module, nested ones included, and once
+#                             more with the build tags of optional drivers
 #   Bandit, pip-audit         where the repository has Python
 #   Trivy fs, OSV-Scanner     every dependency manifest; honour
 #                             .trivyignore.yaml and osv-scanner.toml
 #   Checkov                   Dockerfiles, Kubernetes, GitHub Actions
 #   hadolint                  files named Dockerfile, Dockerfile.* or *.Dockerfile
 #   ShellCheck, actionlint    shell scripts and workflows
+#   PSScriptAnalyzer          PowerShell scripts
 #   gitleaks                  the working tree; the full history on a schedule
 #
 # Gate: a finding at medium or above that is not suppressed fails the job. A
 # low finding is listed in the job summary and the SARIF, and passes. Trivy,
 # OSV-Scanner and pip-audit fail on an advisory at medium or above that has a
-# fixed version; one with no fix yet is reported. govulncheck fails on any
+# fixed version, and the first two on one at high or above that has none, unless
+# the repository has written down why it waits. govulncheck fails on any
 # reachable vulnerability. Every tool's SARIF is uploaded as an artifact,
 # security-scan-<job>. The gate rules are in security-scan/report.py.
 #
@@ -62,6 +65,9 @@ env:
   CHECKOV_IMAGE: bridgecrew/checkov:3.4.15@sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc
   # Directories no tool scans: vendored and third-party code.
   PRUNE_FIND: '-name .git -o -name vendor -o -name third_party -o -name node_modules'
+
+  # The build tags of the optional drivers; see "Find Go modules".
+  GO_TAGS: odbcsql,delta
 
 jobs:
   semgrep:
@@ -157,6 +163,17 @@ jobs:
             | sed 's|/go.mod$||' | sort > "$RUNNER_TEMP/gomods"
           cat "$RUNNER_TEMP/gomods"
           if [ -s "$RUNNER_TEMP/gomods" ]; then echo found=true; else echo found=false; fi >> "$GITHUB_OUTPUT"
+          # The modules with code that only an optional build has. What they
+          # are scanned with is GO_TAGS; db2sql is not in it: that build needs
+          # IBM's own library, and its one file only imports the driver.
+          : > "$RUNNER_TEMP/gotagged"
+          while IFS= read -r m; do
+            # shellcheck disable=SC2086 # PRUNE_FIND is a list of find primaries
+            if find "$m" \( $PRUNE_FIND \) -prune -o -name '*.go' -type f -print0 \
+              | xargs -0 -r grep -lE "^//go:build .*\b(${GO_TAGS//,/|})\b" > /dev/null; then echo "$m" >> "$RUNNER_TEMP/gotagged"; fi
+          done < "$RUNNER_TEMP/gomods"
+          echo "with $GO_TAGS:"; cat "$RUNNER_TEMP/gotagged"
+          if [ -s "$RUNNER_TEMP/gotagged" ]; then echo tagged=true; else echo tagged=false; fi >> "$GITHUB_OUTPUT"
 
       # The newest Go 1.26 patch release, as the repositories build with, so
       # govulncheck sees every standard-library fix that exists.
@@ -183,6 +200,11 @@ jobs:
             _scan/.github/security-scan/install.sh gosec govulncheck
           echo "$HOME/.cache/secscan/gobin" >> "$GITHUB_PATH"
 
+      # The C headers that the ODBC driver is built against.
+      - name: Install unixODBC's headers
+        if: ${{ steps.mods.outputs.tagged == 'true' }}
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq unixodbc-dev
+
       - name: gosec
         if: ${{ steps.mods.outputs.found == 'true' }}
         working-directory: src
@@ -201,6 +223,16 @@ jobs:
             python3 -I "$report" rebase "$m" "$f"
             files+=("$f")
           done < "$RUNNER_TEMP/gomods"
+          while IFS= read -r m; do
+            tag=$(echo "${m#./}" | tr '/' '_'); [ "$tag" = . ] && tag=root
+            f="$out/gosec-$tag-tagged.sarif"
+            echo "::group::gosec $m, with $GO_TAGS"
+            rc=0; (cd "$m" && gosec -no-fail -tags "$GO_TAGS" -fmt sarif -out "$f" ./...) || rc=$?
+            echo "::endgroup::"
+            if [ "$rc" != 0 ] || [ ! -f "$f" ]; then echo "::error::gosec could not scan $m with $GO_TAGS (exit $rc)"; failed=1; continue; fi
+            python3 -I "$report" rebase "$m" "$f"
+            files+=("$f")
+          done < "$RUNNER_TEMP/gotagged"
           if [ "${#files[@]}" -gt 0 ]; then python3 -I "$report" sarif-gate gosec "${files[@]}" || failed=1; fi
           exit "$failed"
 
@@ -222,6 +254,16 @@ jobs:
             esac
             (cd "$m" && govulncheck -format sarif ./... > "$out/govulncheck-$tag.sarif") || true
           done < "$RUNNER_TEMP/gomods"
+          while IFS= read -r m; do
+            echo "::group::govulncheck $m, with $GO_TAGS"
+            rc=0; (cd "$m" && govulncheck -tags "$GO_TAGS" ./...) || rc=$?
+            echo "::endgroup::"
+            case "$rc" in
+              0) ;;
+              3) echo "::error::govulncheck: reachable vulnerabilities in $m with $GO_TAGS (listed in the log)"; failed=1 ;;
+              *) echo "::error::govulncheck could not scan $m with $GO_TAGS (exit $rc)"; failed=1 ;;
+            esac
+          done < "$RUNNER_TEMP/gotagged"
           if [ "$failed" = 0 ]; then echo "- **govulncheck** pass: no reachable vulnerability" >> "$GITHUB_STEP_SUMMARY"
           else echo "- **govulncheck** FAIL: see the log" >> "$GITHUB_STEP_SUMMARY"; fi
           exit "$failed"
@@ -355,6 +397,9 @@ jobs:
           key: secscan-trivy-db-${{ steps.tools.outputs.day }}
           restore-keys: secscan-trivy-db-
 
+      - name: The gate's own rule
+        run: python3 -I _scan/.github/security-scan/report.py self-test
+
       - name: Trivy fs
         working-directory: src
         run: |
@@ -378,18 +423,13 @@ jobs:
           out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
           # osv-scanner.toml files are honoured where they sit. Exit 1 means
           # advisories were found and 128 that there were no packages; the
-          # gate decides from the report. Exit 127 with a report written
-          # means a manifest's transitive dependencies could not be resolved
-          # (an unpublished in-repository module, for one): its direct
-          # dependencies are still in the report, and the log names it.
+          # gate decides from the report. Any other fails, 127 too: a manifest
+          # whose dependencies could not be resolved was not scanned whole.
           rc=0; osv-scanner scan -r --format json --output-file "$RUNNER_TEMP/osv.json" . || rc=$?
           case "$rc" in
             0|1) ;;
             128) echo '{}' > "$RUNNER_TEMP/osv.json" ;;
-            127) if python3 -I -c 'import json,sys; json.load(open(sys.argv[1]))["results"]' "$RUNNER_TEMP/osv.json" 2>/dev/null; then
-                   echo "::warning::osv-scanner could not resolve some transitive dependencies (see the log); direct dependencies were scanned"
-                 else echo "::error::osv-scanner exited 127 without a report"; exit 1; fi ;;
-            *) echo "::error::osv-scanner exited $rc"; exit 1 ;;
+            *) echo "::error::osv-scanner exited $rc: something could not be scanned (the log names it)"; exit 1 ;;
           esac
           osv-scanner scan -r --format sarif --output-file "$out/osv-scanner.sarif" . > /dev/null 2>&1 || true
           python3 -I "$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py" osv-gate "$RUNNER_TEMP/osv.json"
@@ -469,6 +509,24 @@ jobs:
           if [ "$rc" != 0 ] && [ "$rc" != 1 ]; then echo "::error::shellcheck exited $rc"; exit 1; fi
           python3 -I "$report" shellcheck-sarif "$RUNNER_TEMP/shellcheck.json" "$out/shellcheck.sarif"
           python3 -I "$report" sarif-gate shellcheck "$out/shellcheck.sarif"
+
+      # PowerShell 7 is on the runner. The linter is taken from its gallery by
+      # checksum, and only where there is a script for it.
+      - name: PSScriptAnalyzer 1.25.0
+        if: ${{ !cancelled() }}
+        working-directory: src
+        run: |
+          out="$RUNNER_TEMP/sarif"; mkdir -p "$out"
+          scan="$GITHUB_WORKSPACE/_scan/.github/security-scan"
+          # shellcheck disable=SC2086 # PRUNE_FIND is a list of find primaries
+          find . \( $PRUNE_FIND \) -prune -o \( -name '*.ps1' -o -name '*.psm1' \) -type f -print | sort > "$RUNNER_TEMP/ps"
+          if [ ! -s "$RUNNER_TEMP/ps" ]; then echo "No PowerShell."; exit 0; fi
+          cat "$RUNNER_TEMP/ps"
+          SECSCAN_DL="$HOME/.cache/secscan/dl" SECSCAN_BIN="$RUNNER_TEMP/bin" "$scan/install.sh" psscriptanalyzer
+          pwsh -NoProfile -NonInteractive -File "$scan/psscriptanalyzer.ps1" \
+            "$RUNNER_TEMP/bin/PSScriptAnalyzer" "$RUNNER_TEMP/ps" "$RUNNER_TEMP/ps.json"
+          python3 -I "$scan/report.py" psscriptanalyzer-sarif "$RUNNER_TEMP/ps.json" "$out/psscriptanalyzer.sarif"
+          python3 -I "$scan/report.py" sarif-gate psscriptanalyzer "$out/psscriptanalyzer.sarif"
 
       - name: actionlint
         if: ${{ !cancelled() }}

@@ -26,13 +26,16 @@
 #   $env:ARTIO_DEMO='remove'; irm https://downloads.xogtatech.com/demo.ps1 | iex
 # In the same way 'all', or the demo's own options. $env:ARTIO_DEMO_YES='1' answers yes.
 
-function Start-ArtioDemo {
+function Invoke-ArtioDemo {
     $repo = 'ghcr.io/xogtatech/artio-demo'
     # The same digest is in demo.sh; scripts/demo-pin.sh checks both, and sets a new one.
     $image = if ($env:ARTIO_DEMO_IMAGE) { $env:ARTIO_DEMO_IMAGE } else { "$repo@sha256:cd5e012a7faf9c3a6bb2b7a9980b817c2c80995f59de6d1c41af5a780507da63" }
     # demo.sh, run in WSL, has the digest itself; it is told only of an image that you chose.
     $chosen = if ($env:ARTIO_DEMO_IMAGE) { "ARTIO_DEMO_IMAGE=$image " } else { '' }
     $script = if ($env:ARTIO_DEMO_SCRIPT) { $env:ARTIO_DEMO_SCRIPT } else { 'https://downloads.xogtatech.com/demo.sh' }
+    # Both go into a command line in WSL, as root there: an address and an image's name, and nothing else.
+    if ($image -notmatch '^[A-Za-z0-9][A-Za-z0-9._/:@-]*\z') { Write-Host "Not the name of an image (ARTIO_DEMO_IMAGE): $image"; return }
+    if ($script -notmatch '^(https://|http://(localhost|127\.0\.0\.1)[:/])[A-Za-z0-9._/:-]+\z') { Write-Host "Not an https address (ARTIO_DEMO_SCRIPT): $script"; return }
     $yes = $env:ARTIO_DEMO_YES -eq '1'
     $words = @(); if ($env:ARTIO_DEMO) { $words = @($env:ARTIO_DEMO -split '\s+' | Where-Object { $_ }) }
     $own = 'artio-demo'                       # the distribution this script makes, and removes
@@ -144,11 +147,8 @@ WSL would take half of this computer's $ram GB of memory, and the demo needs 8. 
         }
         if ((Distributions) -notcontains $own) {
             if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') {
-                $url = 'https://cloud-images.ubuntu.com/wsl/releases/24.04/current/ubuntu-noble-wsl-arm64-wsl.rootfs.tar.gz'
-                try { $sums = (Invoke-WebRequest -UseBasicParsing -Uri ($url -replace '[^/]+$', 'SHA256SUMS')).Content }
-                catch { Write-Host "`nubuntu.com could not be reached: $($_.Exception.Message)"; return }
-                if ($sums -is [byte[]]) { $sums = [Text.Encoding]::ASCII.GetString($sums) }
-                $sum = (($sums -split "`n") -match 'arm64-wsl\.rootfs' -split '\s+')[0]
+                $url = 'https://cloud-images.ubuntu.com/wsl/releases/24.04/20240423/ubuntu-noble-wsl-arm64-wsl.rootfs.tar.gz'
+                $sum = 'fecec1d9b7b750c12c109edb49c13c1006f4a2efabb9b8bf341f11c4c9f2ef11'
             } else {
                 $url = 'https://releases.ubuntu.com/noble/ubuntu-24.04.5-wsl-amd64.wsl'
                 $sum = 'bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e'
@@ -197,4 +197,4 @@ WSL would take half of this computer's $ram GB of memory, and the demo needs 8. 
     & $wsl -d $distro -u root -- sh -c "command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq curl ca-certificates; } >/dev/null 2>&1; curl -fsSL $script | ARTIO_DEMO_FROM_WINDOWS=1 ${chosen}sh -s -- --yes $($words -join ' ')"
 }
 
-Start-ArtioDemo
+Invoke-ArtioDemo

@@ -11,29 +11,40 @@ rule has none, as the SARIF specification says. A rule tagged with a
 severity (LOW, MEDIUM, HIGH, CRITICAL), as gosec's are, is gated by that tag.
 
 Dependency advisories (Trivy, OSV-Scanner, pip-audit) fail when a fixed
-version exists and the severity is medium or above, or unknown: an advisory
-with no fix yet is reported, not failed.
+version exists and the severity is medium or above, or unknown. One with no fix
+yet fails from high on: waiting for a fix is a decision, written down with its
+reason, and with the day it is looked at again (`expired_at` in
+.trivyignore.yaml, `ignoreUntil` in osv-scanner.toml). At medium it is reported. pip-audit states no severity; an
+unfixed one is reported there, and gated by OSV-Scanner, which reads the same
+requirements files.
 
 Commands:
   sarif-gate <tool> <file.sarif>...        gate SARIF files
   shellcheck-sarif <json1> <out.sarif>     convert `shellcheck -f json1`
+  psscriptanalyzer-sarif <json> <out.sarif>
+                                           convert what psscriptanalyzer.ps1 wrote
   actionlint-sarif <json> <out.sarif>      convert actionlint `{{json .}}`
   trivy-gate <trivy.json>                  gate a Trivy JSON report
   osv-gate <osv.json>                      gate an OSV-Scanner JSON report
   pip-audit-gate <out.sarif> <requirements>=<file.json>...
                                            gate pip-audit JSON, write SARIF
   pinned <requirements.txt>                exit 0 if every requirement is ==-pinned
+  self-test                                the gate's own rule for advisories
   rebase <prefix> <file.sarif>             prefix every artifact URI with a directory
 """
 
+import contextlib
+import io
 import json
 import os
 import re
 import sys
+import tempfile
 
 FAIL_LEVELS = {"error", "warning"}
 SEVERITY_TAGS = [("CRITICAL", "error"), ("HIGH", "error"), ("MEDIUM", "warning"), ("LOW", "note")]
 MEDIUM_UP = {"CRITICAL", "HIGH", "MEDIUM", "UNKNOWN", ""}
+HIGH_UP = {"CRITICAL", "HIGH"}
 MAX_ANNOTATIONS = 50
 
 
@@ -194,6 +205,16 @@ def cmd_actionlint_sarif(src, dst):
     return 0
 
 
+def cmd_psscriptanalyzer_sarif(src, dst):
+    levels = {"ParseError": "error", "Error": "error", "Warning": "warning"}
+    rules, results = set(), []
+    for e in load(src):
+        rules.add(e["rule"])
+        results.append(result(e["rule"], levels.get(e["severity"], "note"), e["message"], e["path"], e["line"], e["column"]))
+    write(dst, sarif_doc("PSScriptAnalyzer", "https://github.com/PowerShell/PSScriptAnalyzer", "1.25.0", rules, results))
+    return 0
+
+
 def cmd_trivy_gate(path):
     data = load(path)
     failing, low = [], []
@@ -204,7 +225,7 @@ def cmd_trivy_gate(path):
             msg = "%s %s %s (fixed in %s)" % (v.get("PkgName"), v.get("InstalledVersion"),
                                               v.get("Title") or "", v.get("FixedVersion") or "no release yet")
             entry = (v.get("VulnerabilityID", ""), target, None, "%s: %s" % (sev, msg))
-            (failing if v.get("FixedVersion") and sev in MEDIUM_UP else low).append(entry)
+            (failing if sev in (MEDIUM_UP if v.get("FixedVersion") else HIGH_UP) else low).append(entry)
     return report("trivy", failing, low)
 
 
@@ -235,13 +256,13 @@ def cmd_osv_gate(path):
                 fixed = any(osv_fixed(vulns[i], pkg) for i in ids if i in vulns)
                 sev = g.get("max_severity") or ""
                 try:
-                    medium_up = float(sev) >= 4.0
+                    gated = float(sev) >= (4.0 if fixed else 7.0)
                 except ValueError:
-                    medium_up = True  # unknown severity counts as medium or above
+                    gated = fixed  # unknown severity counts as medium
                 msg = "%s %s %s: %s (severity %s, %s)" % (pkg.get("ecosystem"), pkg.get("name"), pkg.get("version"),
                                                          ", ".join(ids), sev or "unknown",
                                                          "fix available" if fixed else "no fix yet")
-                (failing if fixed and medium_up else low).append((ids[0] if ids else "", src, None, msg))
+                (failing if gated else low).append((ids[0] if ids else "", src, None, msg))
     return report("osv-scanner", failing, low)
 
 
@@ -294,10 +315,39 @@ def cmd_rebase(prefix, path):
     return 0
 
 
+def cmd_self_test():
+    """Which dependency advisories fail: each severity, with a fix and without."""
+    bad = []
+    for sev, score, fixed, want in [
+            ("CRITICAL", "9.8", True, 1), ("CRITICAL", "9.8", False, 1), ("HIGH", "7.0", False, 1),
+            ("MEDIUM", "6.9", True, 1), ("MEDIUM", "6.9", False, 0), ("LOW", "3.9", True, 0),
+            ("UNKNOWN", "", True, 1), ("UNKNOWN", "", False, 0)]:
+        vuln = {"VulnerabilityID": "T-1", "Severity": sev, "PkgName": "p", "FixedVersion": "2" if fixed else ""}
+        pkg = {"name": "p", "ecosystem": "PyPI", "version": "1"}
+        osv = {"id": "T-1", "affected": [{"package": pkg, "ranges": [{"events": [{"introduced": "0"}] + ([{"fixed": "2"}] if fixed else [])}]}]}
+        docs = {cmd_trivy_gate: {"Results": [{"Target": "t", "Vulnerabilities": [vuln]}]},
+                cmd_osv_gate: {"results": [{"packages": [{"package": pkg, "vulnerabilities": [osv],
+                                                          "groups": [{"ids": ["T-1"], "max_severity": score}]}]}]}}
+        for gate, doc in docs.items():
+            with tempfile.NamedTemporaryFile("w", suffix=".json") as f, contextlib.redirect_stdout(io.StringIO()):
+                json.dump(doc, f)
+                f.flush()
+                summary_path = os.environ.pop("GITHUB_STEP_SUMMARY", None)
+                got = gate(f.name)
+                if summary_path:
+                    os.environ["GITHUB_STEP_SUMMARY"] = summary_path
+            if got != want:
+                bad.append("%s: %s, %s: exit %d, not %d" % (gate.__name__, sev, "fixed" if fixed else "no fix", got, want))
+    print("\n".join(bad) or "the gate fails what it should")
+    return 1 if bad else 0
+
+
 COMMANDS = {
+    "self-test": cmd_self_test,
     "sarif-gate": cmd_sarif_gate,
     "shellcheck-sarif": cmd_shellcheck_sarif,
     "actionlint-sarif": cmd_actionlint_sarif,
+    "psscriptanalyzer-sarif": cmd_psscriptanalyzer_sarif,
     "trivy-gate": cmd_trivy_gate,
     "osv-gate": cmd_osv_gate,
     "pip-audit-gate": cmd_pip_audit_gate,
