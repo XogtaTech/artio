@@ -238,8 +238,8 @@ def old_scans(root: Path) -> list[str]:
                 continue
             try:
                 git("cat-file", "-e", f"{sha}^{{commit}}", cwd=root)
-            except Fail:
-                out.append(f"{path}: the scan it pins, {sha[:12]}, is not in this checkout")
+            except subprocess.CalledProcessError:
+                out.append(f"{path}: not compared, as this checkout has no history: it pins the security scan at {sha[:12]}")
                 continue
             if git("diff", "--name-only", sha, "HEAD", "--", *SCAN, cwd=root).strip():
                 out.append(f"{path}: pins the security scan at {sha[:12]}, which is not the one here")
