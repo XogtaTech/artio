@@ -220,6 +220,32 @@ def check(root: Path, m: dict, offline: bool = False) -> list[str]:
     return errors + check_protection(root, m)
 
 
+SCAN = (".github/workflows/security-scan.yml", ".github/security-scan")
+
+
+def old_scans(root: Path) -> list[str]:
+    """The parts that call an older security scan than the one here. A change
+    to the scan reaches a part only when that part's pin of it is raised."""
+    out = []
+    for path in sorted(pins(root)):
+        caller = root / path / ".github/workflows/security.yml"
+        if not caller.is_file():
+            continue
+        used = re.findall(r"XogtaTech/artio/\.github/workflows/security-scan\.yml@([0-9a-f]{40})", caller.read_text())
+        for sha in used or [""]:
+            if not sha:
+                out.append(f"{path}: its security.yml does not pin the scan by commit")
+                continue
+            try:
+                git("cat-file", "-e", f"{sha}^{{commit}}", cwd=root)
+            except Fail:
+                out.append(f"{path}: the scan it pins, {sha[:12]}, is not in this checkout")
+                continue
+            if git("diff", "--name-only", sha, "HEAD", "--", *SCAN, cwd=root).strip():
+                out.append(f"{path}: pins the security scan at {sha[:12]}, which is not the one here")
+    return out
+
+
 def rows(m: dict) -> list[dict]:
     return [
         {"path": c["path"], "repository": c["repository"], "tag": c["tag"],
@@ -406,6 +432,8 @@ def main() -> int:
             errors = check(root, m, a.offline)
             for e in errors:
                 print(f"PLATFORM: {e}", file=sys.stderr)
+            for w in old_scans(root):
+                print(f"PLATFORM: note: {w}", file=sys.stderr)
             if not errors:
                 print(f"{platform_tag(m)} build {m['build']}: {len(m['components'])} parts, every pin its release tag")
             return 1 if errors else 0

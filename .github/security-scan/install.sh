@@ -26,6 +26,7 @@ release() {
     actionlint) echo "1.7.12 $GH/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8" ;;
     hadolint) echo "2.15.1 $GH/hadolint/hadolint/releases/download/v2.15.1/hadolint-linux-x86_64 c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507" ;;
     shellcheck) echo "0.11.0 $GH/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.gz b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6" ;;
+    psscriptanalyzer) echo "1.25.0 https://www.powershellgallery.com/api/v2/package/PSScriptAnalyzer/1.25.0 14e634c828eb98efb9f40b2918ba90f139ed5eccdf663a2a747736d996995d60" ;;
     *) return 1 ;;
   esac
 }
@@ -59,6 +60,9 @@ for t in "$@"; do
     read -r ver url sha <<<"$spec"
     f=$(fetch "$url" "$sha")
     case "$url" in
+      https://www.powershellgallery.com/*) # a module: a directory, named as PowerShell asks for it
+        rm -rf "$SECSCAN_BIN/PSScriptAnalyzer"
+        unzip -q "$f" -d "$SECSCAN_BIN/PSScriptAnalyzer" ;;
       *.tar.gz)
         tmp=$(mktemp -d)
         tar -xzf "$f" -C "$tmp"

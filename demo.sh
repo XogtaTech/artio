@@ -33,6 +33,8 @@ set -u
 REPO=ghcr.io/xogtatech/artio-demo
 # The same digest is in demo.ps1; scripts/demo-pin.sh checks both, and sets a new one.
 IMAGE=${ARTIO_DEMO_IMAGE:-$REPO@sha256:cd5e012a7faf9c3a6bb2b7a9980b817c2c80995f59de6d1c41af5a780507da63}
+# Alpine 3, for one question on a Mac: how much disk Docker has free.
+SMALL=alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 YES=${ARTIO_DEMO_YES:-0}
 DOCKER=docker SOCK=/var/run/docker.sock PODMAN=0 SUDO="" OS="" WSL=0
 
@@ -224,7 +226,7 @@ docker_gb() {
 }
 
 docker_free() { # GB free where the containers' files go; nothing when that cannot be told
-  if [ "$OS" = Darwin ]; then $DOCKER run --rm alpine:3 df -Pk / 2>/dev/null < /dev/null
+  if [ "$OS" = Darwin ]; then $DOCKER run --rm "$SMALL" df -Pk / 2>/dev/null < /dev/null
   elif [ $PODMAN = 1 ]; then df -Pk /var/lib
   else
     root=$($DOCKER info --format '{{.DockerRootDir}}' 2>/dev/null)
