@@ -425,6 +425,7 @@ jobs:
           # advisories were found and 128 that there were no packages; the
           # gate decides from the report. Any other fails, 127 too: a manifest
           # whose dependencies could not be resolved was not scanned whole.
+          python3 -I "$GITHUB_WORKSPACE/_scan/.github/security-scan/report.py" unlink-maven .
           rc=0; osv-scanner scan -r --format json --output-file "$RUNNER_TEMP/osv.json" . || rc=$?
           case "$rc" in
             0|1) ;;

@@ -29,6 +29,7 @@ Commands:
   pip-audit-gate <out.sarif> <requirements>=<file.json>...
                                            gate pip-audit JSON, write SARIF
   pinned <requirements.txt>                exit 0 if every requirement is ==-pinned
+  unlink-maven <directory>                 take its own modules out of its POMs' dependencies
   self-test                                the gate's own rule for advisories
   rebase <prefix> <file.sarif>             prefix every artifact URI with a directory
 """
@@ -315,6 +316,50 @@ def cmd_rebase(prefix, path):
     return 0
 
 
+def cmd_unlink_maven(root):
+    """Take the repository's own modules out of each other's dependencies.
+
+    They are on no public repository, so OSV-Scanner cannot look them up, and
+    then looks up nothing that the module depends on. Each is scanned through
+    its own POM. Changes the files: for a checkout that is scanned and left.
+    """
+    poms = {}
+    for here, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in (".git", "node_modules")]
+        if "pom.xml" in files:
+            path = os.path.join(here, "pom.xml")
+            with open(path, encoding="utf-8") as f:
+                poms[path] = f.read()
+    plain = {p: re.sub(r"<!--.*?-->", "", t, flags=re.S) for p, t in poms.items()}
+
+    def tag(text, name):
+        m = re.search(r"<%s>\s*([^<\s]+)\s*</%s>" % (name, name), text)
+        return m.group(1) if m else ""
+
+    own = set()
+    for text in plain.values():
+        parent = re.search(r"<parent>.*?</parent>", text, re.S)
+        # The project's own coordinates stand before its first list.
+        head = re.split(r"<(?:dependencies|dependencyManagement|build|profiles|modules|properties)>", text.replace(parent.group(0), "") if parent else text)[0]
+        own.add((tag(head, "groupId") or (tag(parent.group(0), "groupId") if parent else ""), tag(head, "artifactId")))
+    for path, text in plain.items():
+        out = []
+
+        def keep(m):
+            group, name = tag(m.group(0), "groupId"), tag(m.group(0), "artifactId")
+            # A group given as a property, ${project.groupId} as a rule, is the project's.
+            if (group, name) in own or (group.startswith("${") and name in {n for _, n in own}):
+                out.append(name)
+                return ""
+            return m.group(0)
+        new = re.sub(r"<dependency>.*?</dependency>", keep, text, flags=re.S)
+        if out:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(new)
+            print("%s: scanned without %s, which has a POM here" % (os.path.relpath(path, root), ", ".join(sorted(set(out)))))
+    return 0
+
+
 def cmd_self_test():
     """Which dependency advisories fail: each severity, with a fix and without."""
     bad = []
@@ -344,6 +389,7 @@ def cmd_self_test():
 
 COMMANDS = {
     "self-test": cmd_self_test,
+    "unlink-maven": cmd_unlink_maven,
     "sarif-gate": cmd_sarif_gate,
     "shellcheck-sarif": cmd_shellcheck_sarif,
     "actionlint-sarif": cmd_actionlint_sarif,
