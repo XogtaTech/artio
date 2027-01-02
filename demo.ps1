@@ -29,7 +29,7 @@
 function Invoke-ArtioDemo {
     $repo = 'ghcr.io/xogtatech/artio-demo'
     # The same digest is in demo.sh; scripts/demo-pin.sh checks both, and sets a new one.
-    $image = if ($env:ARTIO_DEMO_IMAGE) { $env:ARTIO_DEMO_IMAGE } else { "$repo@sha256:cd5e012a7faf9c3a6bb2b7a9980b817c2c80995f59de6d1c41af5a780507da63" }
+    $image = if ($env:ARTIO_DEMO_IMAGE) { $env:ARTIO_DEMO_IMAGE } else { "$repo@sha256:2c7206140b952c9f3b13c7de4b210d9e9865ed23435a74ed7ac4f5a724a9ab9b" }
     # demo.sh, run in WSL, has the digest itself; it is told only of an image that you chose.
     $chosen = if ($env:ARTIO_DEMO_IMAGE) { "ARTIO_DEMO_IMAGE=$image " } else { '' }
     $script = if ($env:ARTIO_DEMO_SCRIPT) { $env:ARTIO_DEMO_SCRIPT } else { 'https://downloads.xogtatech.com/demo.sh' }
