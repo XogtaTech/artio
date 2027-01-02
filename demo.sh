@@ -32,7 +32,7 @@ set -u
 
 REPO=ghcr.io/xogtatech/artio-demo
 # The same digest is in demo.ps1; scripts/demo-pin.sh checks both, and sets a new one.
-IMAGE=${ARTIO_DEMO_IMAGE:-$REPO@sha256:cd5e012a7faf9c3a6bb2b7a9980b817c2c80995f59de6d1c41af5a780507da63}
+IMAGE=${ARTIO_DEMO_IMAGE:-$REPO@sha256:2c7206140b952c9f3b13c7de4b210d9e9865ed23435a74ed7ac4f5a724a9ab9b}
 # Alpine 3, for one question on a Mac: how much disk Docker has free.
 SMALL=alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 YES=${ARTIO_DEMO_YES:-0}
