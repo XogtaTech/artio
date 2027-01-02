@@ -79,7 +79,7 @@ run, on x86-64 and Arm) is required as well. Artio's Avro fork
 whole build and test matrix. Administrators are held to the same checks, and
 force-pushes and deletions of `main` are refused. Every SP1 component release,
 every release in SP1's hotfixes (`v1.0.0.101` to `v1.0.0.106`) and every one in
-SP2 (`v1.0.0.200`) was merged under these rules.
+SP2 (`v1.0.0.200`) and its hotfix (`v1.0.0.201`) was merged under these rules.
 Earlier releases ran the same scans on every pull request but did not enforce
 them on merge.
 

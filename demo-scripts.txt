@@ -1,3 +1,0 @@
-# The demo's own scripts, ahead of the platform release: a commit of artio-ingest's
-# main. demo-image.yml says what is taken from it. Remove this file with the next release.
-6b43db3c369e40df8099be1c3347c0d8b41fb41a
